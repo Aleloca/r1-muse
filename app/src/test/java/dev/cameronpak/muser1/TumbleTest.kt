@@ -13,9 +13,9 @@ class TumbleTest {
         for (system in listOf(true, false)) { assertTrue(Tumble.ON.allowed(system)); assertFalse(Tumble.OFF.allowed(system)) }
     }
 
-    @Test fun nothingStoredOrSomethingUnknownMeansSystem() {
-        assertEquals(listOf(Tumble.SYSTEM, Tumble.SYSTEM, Tumble.SYSTEM, Tumble.ON, Tumble.OFF),
-            listOf(null, "", "sideways", "on", "off").map(Tumble::of))
+    @Test fun nothingStoredOrSomethingUnknownMeansOn() {
+        assertEquals(listOf(Tumble.ON, Tumble.ON, Tumble.ON, Tumble.SYSTEM, Tumble.ON, Tumble.OFF),
+            listOf(null, "", "sideways", "system", "on", "off").map(Tumble::of))
     }
 
     @Test fun theSettingStepsThroughItsThreeValuesAndStoresThem() {
