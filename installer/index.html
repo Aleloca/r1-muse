@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R1-Muse Installer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><span class="mark"></span>R1-Muse <small id="mode">Installer</small></div>
+  <nav>
+    <button data-page="install" class="on">Install <em id="badge">Ready</em></button>
+    <button data-page="logs">Logs <em id="lines">0</em></button>
+    <button data-page="about">Before you start</button>
+  </nav>
+  <div class="unit"><b>Rabbit R1</b><span id="unit">Not connected</span></div>
+</aside>
+
+<main>
+  <section id="install" class="page on">
+    <ol class="steps" id="steps">
+      <li class="now">Connect</li><li>Check</li><li>Install</li><li>Done</li>
+    </ol>
+    <div class="stage">
+      <div class="r1" id="r1" aria-hidden="true">
+        <div class="screen">
+          <div class="top"><span id="s-left">R1</span><span id="s-right"></span></div>
+          <div class="ring" id="ring"><span id="s-big">USB</span></div>
+          <div class="word" id="s-word">Waiting</div>
+          <div class="foot" id="s-foot">PLUG IN</div>
+        </div>
+        <div class="side"><div class="eye"></div><div class="wheel"></div></div>
+      </div>
+
+      <div class="panel" id="panel-connect">
+        <h2>Connect your R1</h2>
+        <p>Put the R1 in fastboot and plug it in. The bootloader must already be unlocked.</p>
+        <button class="go" id="connect">Connect R1</button>
+        <button class="plain" id="demo">Try the demo, no device</button>
+        <p class="note" id="support"></p>
+      </div>
+
+      <div class="panel" id="panel-check" hidden>
+        <h2>Checks</h2>
+        <ul class="checks" id="checks"></ul>
+        <label class="file">CipherOS 6 archive
+          <input type="file" id="archive" accept=".zip">
+          <small>Download <a id="archive-link" target="_blank" rel="noopener"></a> from the CipherOS project, then choose it here.</small>
+        </label>
+        <label class="tick"><input type="checkbox" id="backup"> I have a checked backup of this R1's own partitions.</label>
+        <label class="tick">Type INSTALL to erase the R1 and continue <input type="text" id="word" autocomplete="off" spellcheck="false"></label>
+        <p class="warn">This erases everything on the R1 and replaces its system.</p>
+        <div class="row"><button class="plain" id="back">Back</button><button class="go" id="start" disabled>Start</button></div>
+      </div>
+
+      <div class="panel" id="panel-run" hidden>
+        <h2 id="run-title">Installing</h2>
+        <div class="bar"><i id="bar"></i></div>
+        <ul class="chips" id="chips"></ul>
+        <p class="warn">Do not unplug the R1.</p>
+        <button class="go" id="again" hidden>Reconnect R1</button>
+        <pre class="tail" id="tail"></pre>
+      </div>
+
+      <div class="panel" id="panel-done" hidden>
+        <h2>CipherOS is installed</h2>
+        <p>The first start takes several minutes. When Android is up, finish its setup, turn on USB debugging, and run <code>scripts/install.sh</code> to add Muse.</p>
+        <button class="plain" id="restart">Install another R1</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="logs" class="page">
+    <h2>Log <button class="plain" id="save">Save</button></h2>
+    <pre id="log"></pre>
+  </section>
+
+  <section id="about" class="page">
+    <h2>Before you start</h2>
+    <ul class="plainlist">
+      <li>The install erases the R1. There is no undo without a backup of the same unit.</li>
+      <li>Take that backup first. This page cannot take it or restore it.</li>
+      <li>The bootloader must be unlocked, and the R1 must be on slot A.</li>
+      <li>Use Chrome or Edge on a computer. The page talks to the R1 over USB and sends nothing anywhere else.</li>
+    </ul>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
