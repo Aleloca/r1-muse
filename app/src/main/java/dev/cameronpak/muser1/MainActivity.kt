@@ -280,6 +280,8 @@ class MainActivity : MuseActivity() {
     /** Local addition: replies are spoken in Muse's own voice (on unless switched off in gadget_ui/muse_voice). */
     private val museVoice get() = getSharedPreferences("gadget_ui", MODE_PRIVATE).getBoolean("muse_voice", true)
     private val museVoiceSpoken = mutableSetOf<String>()
+    /** Whether Android's voice reads a message Muse has no audio for: Settings > Agent > Without Muse's voice. */
+    private val systemVoiceFallback get() = getSharedPreferences("gadget_ui", MODE_PRIVATE).getBoolean("system_voice_fallback", true)
     private val deskEnabled get() = !simpleMode && getSharedPreferences("reading", MODE_PRIVATE).getBoolean("desk_clock", true)
     private val batteryReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
@@ -585,6 +587,9 @@ class MainActivity : MuseActivity() {
                     SettingsRow("Device", "Side button") { leftForCamera = true; startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                     SettingsRow("Agent", "Muse's own voice", { if (museVoice) "On" else "Off" }) {
                         ui.edit().putBoolean("muse_voice", !museVoice).apply(); connection?.voiceReplies = museVoice },
+                    SettingsRow("Agent", "Without Muse's voice", { VoiceFallback.label(systemVoiceFallback) }) {
+                        // Muse has no audio for what it says unprompted: read it in Android's voice, or only show it.
+                        ui.edit().putBoolean("system_voice_fallback", !systemVoiceFallback).apply() },
                     SettingsRow("Agent", "Ignored from Muse", { unhandled.all.size.let { if (it == 0) "Nothing" else "$it kinds" } }) {
                         // What Muse sent that this app has no use for yet: names and counts, a hint at features to add.
                         val rows = unhandled.all.entries.sortedByDescending { (it.value as? Int) ?: 0 }.joinToString("\n") { "${it.key.substringAfter(':')}  ×${it.value}  (${it.key.substringBefore(':')})" }
@@ -1129,13 +1134,17 @@ class MainActivity : MuseActivity() {
         scope.launch {
             val mp3 = if (link == null) null else withContext(Dispatchers.IO) { runCatching { link.voiceMp3(id) }.getOrNull() }
             if (replySpeechStopped || recording || callVoice) return@launch
-            if (mp3 != null && mp3.size > 200) {
-                val file = withContext(Dispatchers.IO) {
-                    cacheDir.listFiles { f -> f.name.startsWith("muse-voice-") }?.forEach { it.delete() }
-                    java.io.File(cacheDir, "muse-voice-${System.currentTimeMillis()}.mp3").also { it.writeBytes(mp3) }
+            when (VoiceFallback.voice(museAudio = mp3 != null && mp3.size > 200, systemVoice = systemVoiceFallback)) {
+                VoiceFallback.Voice.MUSE -> {
+                    val file = withContext(Dispatchers.IO) {
+                        cacheDir.listFiles { f -> f.name.startsWith("muse-voice-") }?.forEach { it.delete() }
+                        java.io.File(cacheDir, "muse-voice-${System.currentTimeMillis()}.mp3").also { it.writeBytes(mp3!!) }
+                    }
+                    speech.playFile(file)
                 }
-                speech.playFile(file)
-            } else speech.speak(text, replyLanguage())
+                VoiceFallback.Voice.SYSTEM -> speech.speak(text, replyLanguage())
+                VoiceFallback.Voice.NONE -> {} // shown, not read
+            }
         }
     }
 

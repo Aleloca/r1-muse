@@ -119,6 +119,7 @@ To turn the phone link off, select **Phone link** again. To move it to another p
 
 | Setting | Location | Effect |
 |---|---|---|
+| Without Muse's voice | **Settings > Agent > Without Muse's voice** on the R1 | Muse has audio in its own voice only for a reply to something said on the R1. A message it sends unprompted has none, and a download can fail. **System voice** (default) reads such a message in Android's voice, in the display language. **Text only** shows it without reading it. |
 | Ignored from Muse | **Settings > Agent > Ignored from Muse** on the R1 | Lists the commands and event types Muse sent that the app does not handle, with counts. A new entry means Muse offers something the app lacks. |
 | Avatar size | **Settings > Appearance > Avatar size** on the R1 | Steps from **Full height**, where the avatar fills the screen top to bottom and a wide avatar loses its sides, to **Whole avatar**, where all of it shows. |
 | Avatar shape | **Settings > Appearance > Avatar shape** on the R1 | Applies to avatars whose animation has a light backdrop. Sets the cutout shape (circle, squircle, rounded, square) and how much of the backdrop is cut. Avatars on a black backdrop fill the screen and are not cut. |
