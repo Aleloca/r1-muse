@@ -351,6 +351,9 @@ class MainActivity : MuseActivity() {
     private val hasConversation get() = history.isNotEmpty()
     private val historyStore get() = (application as MuseApp).displayHistory
     private val shake = ShakeDetector()
+    private val tumble get() = Tumble.of(getSharedPreferences("gadget_ui", MODE_PRIVATE).getString("tumble", null))
+    /** Android's own auto-rotate switch, which the rotation lock turns off. */
+    private val systemAutoRotate get() = Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
     private val sensors by lazy { getSystemService(SensorManager::class.java) }
     private val shakeListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
@@ -358,7 +361,9 @@ class MainActivity : MuseActivity() {
                 // Local addition: held upside down, the Muse tumbles over and the screen turns with it, as on the
                 // Charm; shaking no longer clears history. Lying flat changes nothing.
                 if (::screen.isInitialized && !recording) {
-                    if (event.values[1] < -6.5f) screen.orient(true) else if (event.values[1] > 6.5f) screen.orient(false)
+                    // Settings > Appearance > Rotation. Switched off while upside down, it turns back upright.
+                    if (!tumble.allowed(systemAutoRotate)) screen.orient(false)
+                    else if (event.values[1] < -6.5f) screen.orient(true) else if (event.values[1] > 6.5f) screen.orient(false)
                 }
                 return
             }
@@ -580,6 +585,9 @@ class MainActivity : MuseActivity() {
                     SettingsRow("Appearance", "Screen timeout", { screenTimeoutLabel() }) {
                         val steps = intArrayOf(30, 60, 120, 300, 0); val at = steps.indexOf(ui.getInt("screen_timeout", 120))
                         ui.edit().putInt("screen_timeout", steps[(at + 1).mod(steps.size)]).apply(); stayAwake() },
+                    SettingsRow("Appearance", "Rotation", { tumble.label }) {
+                        // Whether the Muse tumbles over when the device is held upside down: as Android's rotation lock says, always, or never.
+                        ui.edit().putString("tumble", tumble.next().stored).apply() },
                     SettingsRow("Device", "Bluetooth") { openBluetooth() },
                     SettingsRow("Device", "Music controls", { if (screen.music.allowed) "On" else "Off" }) {
                         // Android only lets an app see what is playing once the owner switches this on.
