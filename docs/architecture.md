@@ -73,6 +73,6 @@ Protocol notes:
 ## Constraints
 
 - Never force-stop the app in a script or a test: Android disables the accessibility service.
-- The link stays up while the screen is dark (partial wake lock), so Muse can wake the device with a message.
+- The link stays up while the screen is dark, so Muse can wake the device with a message. The device sleeps meanwhile: no wake lock is held, and an alarm wakes it every five minutes for a keep-alive or a reconnect (`SleepLink`). It needs the app to be exempt from battery optimisation, which `scripts/install.sh` sets. With the phone link on, a partial wake lock is held instead, as before.
 - Everything avatar-specific must be measured from the avatar at run time (its outline, its colour). No
   constants tuned to one character.

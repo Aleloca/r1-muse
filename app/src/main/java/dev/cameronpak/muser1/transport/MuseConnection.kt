@@ -104,6 +104,8 @@ class MuseConnection(
         if (controlId == 0L || closed) return
         sendFrame(ServiceFrame(controlId, BodyChunk(controlMessage(json), false)), controlService)
     }
+    /** One keep-alive frame on the control stream now; false if there is no open stream to send it on. */
+    fun keepAliveNow(): Boolean = try { synchronized(lock) { if (controlId == 0L || closed) false else { sendControl(null); true } } } catch (_: Exception) { false }
     private fun openControl() {
         controlId = ids.getAndIncrement()
         registerId = java.util.UUID.randomUUID().toString()

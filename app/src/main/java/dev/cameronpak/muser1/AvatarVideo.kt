@@ -55,6 +55,22 @@ internal class AvatarVideo(context: Context) : TextureView(context), TextureView
         clipToOutline = true
     }
 
+    /**
+     * True while nothing can be seen (the activity is stopped). A clip that goes on decoding then keeps the video
+     * hardware awake and the device cannot sleep, so it is paused, and started again when the screen returns.
+     */
+    var resting = false
+        set(value) {
+            if (field == value) return
+            field = value
+            val current = player ?: return
+            // A player still preparing is left alone: start() on it reports an error that would tear the clip
+            // down. The prepared listener starts it, or not, by this flag.
+            try { if (value) { if (current.isPlaying) current.pause() } else if (prepared) current.start() } catch (_: IllegalStateException) {}
+        }
+    /** Whether the current player has finished preparing. */
+    private var prepared = false
+
     private var oneShot: File? = null
     private var afterOneShot: (() -> Unit)? = null
     /** Play a clip once over the looping one, then return to it. */
@@ -87,7 +103,7 @@ internal class AvatarVideo(context: Context) : TextureView(context), TextureView
         old.setOnCompletionListener(null); old.setOnPreparedListener(null); old.setOnInfoListener(null); old.setOnErrorListener(null)
     }
     private fun restart() {
-        val old = player; player = null
+        val old = player; player = null; prepared = false
         val mine = ++generation
         if (old != null) detach(old)
         // Always through the queue, even with nothing to release: an earlier player may still be letting go of the
@@ -105,7 +121,7 @@ internal class AvatarVideo(context: Context) : TextureView(context), TextureView
                 isLooping = oneShot == null
                 setOnCompletionListener { post { endOneShot() } }
                 setVolume(0f, 0f)
-                setOnPreparedListener { it.start() }
+                setOnPreparedListener { prepared = true; if (!resting) it.start() }
                 setOnInfoListener { _, what, _ ->
                     if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) { onPlaying(true); postDelayed({ checkBackdrop() }, 150) }
                     false
@@ -124,7 +140,7 @@ internal class AvatarVideo(context: Context) : TextureView(context), TextureView
 
     private fun release() {
         val old = player ?: return
-        player = null; generation++
+        player = null; prepared = false; generation++
         detach(old)
         releaser.execute { try { old.release() } catch (_: Exception) {} }
     }

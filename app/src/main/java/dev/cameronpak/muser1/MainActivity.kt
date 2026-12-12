@@ -147,6 +147,25 @@ class MainActivity : MuseActivity() {
     private var asleepLink = false
     private var sleepRequested = false
     private var sleepLock: android.os.PowerManager.WakeLock? = null
+    /** Wakes the sleeping device now and then to look after the link to Muse: see SleepLink. */
+    private val beatAlarm = android.app.AlarmManager.OnAlarmListener { beat() }
+    private fun scheduleBeat() {
+        val alarms = getSystemService(android.app.AlarmManager::class.java)
+        val at = android.os.SystemClock.elapsedRealtime() + SleepLink.BEAT_MS
+        // Without leave for exact alarms Android may run it a little late, which the margin in BEAT_MS allows for.
+        if (LocalClock.exact(this)) alarms.setExact(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, "muser1:beat", beatAlarm, null)
+        else alarms.set(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, "muser1:beat", beatAlarm, null)
+    }
+    private fun cancelBeat() { getSystemService(android.app.AlarmManager::class.java).cancel(beatAlarm) }
+    private fun beat() {
+        if (!asleepLink) return
+        val step = SleepLink.beat(connected, connection != null)
+        // Only this long: the device goes back to sleep by itself, whatever becomes of the link.
+        sleepLock?.acquire(step.awakeMs)
+        if (step.keepAlive) connection?.keepAliveNow()
+        if (step.reconnect) { reconnectJob?.cancel(); reconnectJob = null; connect() }
+        scheduleBeat()
+    }
     private val linkWanted get() = foreground === this || asleepLink
     private val busy get() = recording || sending || museBusy || speech.hasPlayback
     private fun setBrightness(level: Float) { window.attributes = window.attributes.apply { screenBrightness = level } }
@@ -1704,7 +1723,7 @@ class MainActivity : MuseActivity() {
         NetworkStatusView.viaPhone = { connected && connection?.viaTunnel == true }
         ControlTray.linkKind = { if (connected && connection?.viaTunnel == true) 2 else if (ownNetwork()) 1 else if (gadgetReady) 2 else 0 }
         resumePhoneLink()
-        if (::screen.isInitialized) { lockJob?.cancel(); screen.setLocked(false); screen.music.start(); watchClock()
+        if (::screen.isInitialized) { screen.restVideo(false); lockJob?.cancel(); screen.setLocked(false); screen.music.start(); watchClock()
             if (bluetoothPage.view.isAttachedToWindow) bluetoothPage.start() }
         if (::screen.isInitialized && wokeFromStop) { wokeFromStop = false; screen.postDelayed({ screen.wake() }, 400) }
         stayAwake()
@@ -1739,6 +1758,7 @@ class MainActivity : MuseActivity() {
             } else if(pairingRequested && repairPairingRequested) startPairing()
             else if (connection == null && !repairPairingRequested) connect()
         } catch (_: Exception) { updateStatus("SECURE STORAGE ERROR"); screen.showNotice("Couldn't open the device credentials.") }
+        cancelBeat()
         if (asleepLink) { asleepLink = false; sleepLock?.takeIf { it.isHeld }?.release() }
         if (leftForCamera) {
             leftForCamera = false
@@ -2258,6 +2278,9 @@ class MainActivity : MuseActivity() {
                 // Local change: while the Muse machine is asleep, keep that message steady between retries.
                 if (!(museAsleep && value in setOf("Connecting", "Disconnected", "Connection lost"))) updateStatus(value.uppercase())
                 if (value == "Disconnected" || value == "Connection lost") {
+                    // While the device sleeps: a link that was up is brought back at once, a failed attempt waits for the next beat.
+                    val lost = SleepLink.lost(dark = asleepLink && !phoneLinkOn, wasUp = connected)
+                    if (lost.awakeMs > 0) sleepLock?.acquire(lost.awakeMs)
                     // A closed transport must not block connect() after the network recovers.
                     connection=null;connected=false
                     val wasSending=sending
@@ -2269,7 +2292,7 @@ class MainActivity : MuseActivity() {
                         screen.showNotice(funText("Muse 인증을 다시 연결해야 합니다.\n빈 배경을 길게 누르고 ‘Muse 다시 페어링’을 선택하세요.\n대화 기록과 음성 설정은 유지됩니다.",
                             "Museの再ペアリングが必要です。\n背景を長押しして「Museと再ペアリング」を選んでください。履歴と音声設定は保持されます。",
                             "Muse pairing needs renewal.\nHold the background and choose Pair with Muse again. History and voice settings are preserved."))
-                    } else scheduleReconnect(current.authenticationRejected)
+                    } else if (lost.retryNow) scheduleReconnect(current.authenticationRejected)
                 }
             } },
             { id, text, done -> runOnUiThread {
@@ -2332,7 +2355,7 @@ class MainActivity : MuseActivity() {
                         if (!hasConversation) screen.showNotice("Your Muse is asleep.\n\nOpen Muse on your phone to wake it. This r1 keeps trying and connects by itself.")
                     } else if (reconnectAttempt < 3) updateStatus("CONNECTING")
                     else { updateStatus("CONNECTION FAILED"); if (!gadgetReady) screen.showNotice("Couldn't connect to Muse.\n\nStill trying. Hold the empty background to check Wi-Fi.") }
-                    scheduleReconnect()
+                    if (SleepLink.lost(dark = asleepLink && !phoneLinkOn, wasUp = false).retryNow) scheduleReconnect()
                 }
             }
         }
@@ -2700,6 +2723,9 @@ class MainActivity : MuseActivity() {
     }
     override fun onStop() {
         wokeFromStop = true
+        // Nothing is seen from here on. A clip left looping keeps the video hardware busy, and that alone stops
+        // the device from sleeping (the kernel names mdp_lock as what aborted every suspend).
+        if (::screen.isInitialized) screen.restVideo(true)
         settingsDialog?.dismiss()
         quickDialog?.dismiss()
         composer?.dismiss()
@@ -2711,19 +2737,23 @@ class MainActivity : MuseActivity() {
         controls?.dismiss(); finishRecording(false); speech.stop(); pairing?.close(); pairing = null
         // Local change: going to our own camera is not leaving. Dropping the connection there meant a
         // pause and "Connecting" on the way back.
-        // Local change: the same when the screen merely went dark. A partial wake lock keeps the
-        // processor up so the link and its keep-alive survive; it is released when the screen returns.
+        // Local change: the same when the screen merely went dark. The link is kept, see below. A partial wake lock keeps the
+        // processor up only with the phone link; otherwise the device sleeps and a beat keeps the link.
         val dark = simpleMode && !leftForCamera && (sleepRequested || !getSystemService(android.os.PowerManager::class.java).isInteractive)
         if (dark) {
             asleepLink = true
             if (sleepLock == null) sleepLock = getSystemService(android.os.PowerManager::class.java).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "muser1:link").apply { setReferenceCounted(false) }
-            sleepLock?.acquire(12 * 60 * 60_000L)
+            // The lock used to be held for hours, and the processor never slept: about half the battery in a night.
+            // Now it is held only long enough to finish what is under way, and a beat looks after the link while
+            // the device sleeps (SleepLink). The phone link is left as it was.
+            if (phoneLinkOn) sleepLock?.acquire(12 * 60 * 60_000L)
+            else { sleepLock?.acquire(SleepLink.RECONNECT_AWAKE_MS); scheduleBeat() }
             dimJob?.cancel()
             if (connection == null) scheduleReconnect()
         } else if (!leftForCamera) { disconnect(); scope.coroutineContext.cancelChildren() }
         super.onStop()
     }
-    override fun onDestroy() { stopPhoneLink(); sleepLock?.takeIf { it.isHeld }?.release(); settingsDialog?.dismiss();clockDialog?.dismiss();speech.close(); scope.cancel(); super.onDestroy() }
+    override fun onDestroy() { stopPhoneLink(); cancelBeat(); sleepLock?.takeIf { it.isHeld }?.release(); settingsDialog?.dismiss();clockDialog?.dismiss();speech.close(); scope.cancel(); super.onDestroy() }
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
         clockPanel?.permissionResult(code,results)

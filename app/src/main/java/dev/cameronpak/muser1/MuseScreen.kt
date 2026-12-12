@@ -40,6 +40,8 @@ internal class MuseScreen(
     var paleBackdrop = context.getSharedPreferences("avatar_sync", Context.MODE_PRIVATE).getBoolean("pale_backdrop", false)
     /** The owner's choice on the settings page: how much of a pale clip's side the circle leaves out, as a fraction. */
     private val cut get() = context.getSharedPreferences("gadget_ui", Context.MODE_PRIVATE).getInt("avatar_cut", 0).coerceIn(0, 50) / 100f
+    /** Pauses the avatar clip while nothing can be seen, and starts it again. */
+    fun restVideo(resting: Boolean) { avatarVideo.resting = resting }
     fun shapeVideo() {
         avatarVideo.radius = if (simple && paleBackdrop) context.getSharedPreferences("gadget_ui", Context.MODE_PRIVATE).getInt("avatar_shape", 50).coerceIn(0, 50) / 100f else .24f
         avatarVideo.cut = if (simple && paleBackdrop) cut else 0f

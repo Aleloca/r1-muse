@@ -47,7 +47,7 @@ Setup steps are in [Phone Link](docs/setup.md#phone-link). 1.2 added live calls 
 | Timers and Alarms | Set by voice through Muse, or on the device. |
 | Music | Now-playing pill and controls for any media app on the R1. |
 | Other | Bluetooth pairing, app launcher, four games, theme picker. Muse can read the battery level. |
-| Sleep | The screen turns off on battery. The connection to Muse stays open. |
+| Sleep | The screen turns off on battery and the R1 sleeps. The connection to Muse stays open: the R1 wakes for a moment every five minutes to keep it, and reconnects by itself if it drops. With the phone link on, the processor stays awake instead. |
 
 ## Requirements
 
