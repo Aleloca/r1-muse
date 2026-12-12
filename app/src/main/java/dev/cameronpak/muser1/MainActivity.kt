@@ -2329,7 +2329,7 @@ class MainActivity : MuseActivity() {
                 if (connection !== current) return@launch
                 connected = true;connectedAt=android.os.SystemClock.elapsedRealtime();museAsleep=false;reconnectAttempt=0;reconnectJob?.cancel();reconnectJob=null
                 updateStatus("READY")
-                if (hasConversation) renderConversation() else screen.showIdle()
+                if (hasConversation) renderConversation() else { screen.clearNotice(); screen.showIdle() }
                 sendPendingPhoto()
                 noteRetry?.cancel(); noteRetry = scope.launch { delay(2500); sendWaitingNotes() }
                 // Local addition: pull the paired Muse's own avatar and show it.

@@ -160,6 +160,8 @@ internal object AvatarSync {
             when (reply.status) {
                 200 -> {
                     if (reply.body.isEmpty()) return false
+                    // The same clip again, as a recheck finds: left alone, so it keeps its time and is not read into memory anew.
+                    if (target.length() == reply.body.size.toLong() && target.readBytes().contentEquals(reply.body)) return true
                     val part = File(target.path + ".part")
                     part.writeBytes(reply.body)
                     if (!part.renameTo(target)) { part.delete(); return false }

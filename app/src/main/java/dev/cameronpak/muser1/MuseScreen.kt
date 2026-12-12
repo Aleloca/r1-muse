@@ -1316,6 +1316,9 @@ internal class MuseScreen(
         resizeCharacter(false)
     }
 
+    /** Once connected, a notice such as the pairing steps no longer applies. The caption would otherwise keep it. */
+    fun clearNotice() { if (simple) captionNote("") }
+
     fun showNotice(value: String) {
         voiceIndicator = null
         updatingTranscript = true
@@ -1597,6 +1600,7 @@ internal class MuseScreen(
         val clip = if (busy) AvatarSync.clip(context, "working") ?: idle else idle
         avatarVideo.visibility = if (clip == null || page >= 1) View.GONE else View.VISIBLE
         avatarVideo.play(clip)
+        if (simple) avatarVideo.prepare(listOfNotNull(idle, AvatarSync.clip(context, "working"), AvatarSync.clip(context, "waking")))
     }
 
     fun setState(value: String) {
@@ -2156,7 +2160,10 @@ internal class MuseScreen(
                 lightning.close()
                 canvas.drawPath(lightning,paint);paint.alpha=255
             }
-            if (isShown && windowVisibility == View.VISIBLE && (phase != Phase.QUIET || animate)) postInvalidateDelayed(33)
+            // At rest under a playing clip only the charging bolt shows, and it pulses slowly.
+            val covered = videoPlaying && phase == Phase.QUIET
+            if (isShown && windowVisibility == View.VISIBLE && (if (covered) animate && charging else phase != Phase.QUIET || animate))
+                postInvalidateDelayed(if (covered) 100 else 33)
         }
     }
 }
