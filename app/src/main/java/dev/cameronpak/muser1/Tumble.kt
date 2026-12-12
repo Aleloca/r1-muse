@@ -14,6 +14,6 @@ internal enum class Tumble(val stored: String, val label: String) {
     fun next() = entries[(ordinal + 1) % entries.size]
 
     companion object {
-        fun of(stored: String?) = entries.firstOrNull { it.stored == stored } ?: SYSTEM
+        fun of(stored: String?) = entries.firstOrNull { it.stored == stored } ?: ON
     }
 }

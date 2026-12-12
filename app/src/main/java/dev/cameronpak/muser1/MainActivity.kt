@@ -57,7 +57,7 @@ class MainActivity : MuseActivity() {
     private val replyStreams = mutableMapOf<String, ReplySpeechStream>()
     private val waitingVoiceEnabled get() = getSharedPreferences("reply_options", MODE_PRIVATE).getBoolean("waiting_voice", true)
     private fun displaySpeechLanguage() = when (UiText.language(this)) {
-        DisplayLanguage.KO -> "ko"; DisplayLanguage.JA -> "ja"; DisplayLanguage.EN -> "en"
+        DisplayLanguage.KO -> "ko"; DisplayLanguage.JA -> "ja"; DisplayLanguage.EN -> "en"; DisplayLanguage.IT -> "it"
     }
     private fun replyLanguage() = if (activeLanguageMode.interpreting) activeLanguageMode.target.code!!
         else if (funModes.mode == "practice") funModes.language.code!! else displaySpeechLanguage() // local change: was always Korean
@@ -207,7 +207,7 @@ class MainActivity : MuseActivity() {
     private val bluetoothPage by lazy { BluetoothPage(this, AvatarSync.accentBright(this), { screen.hideOverlay() },
         { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_SCAN), 77) },
         { leftForCamera = true; startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
-        { text -> android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show() }) }
+        { text -> android.widget.Toast.makeText(this, tr(text), android.widget.Toast.LENGTH_SHORT).show() }) }
     /** The r1 has no home screen of apps: list what is installed and open one. Hold the side button to come back. */
     private fun openApps() {
         val apps = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
@@ -255,7 +255,7 @@ class MainActivity : MuseActivity() {
         controls=MuseAlertDialogBuilder(this).setTitle(funText("카메라 보물찾기","カメラ宝探し","Camera treasure hunt"))
             .setMessage(huntLabel()+"\n\n"+funText("주변의 물건을 찍어 Muse에게 확인받으세요. 사진 전송 전 확인할 수 있습니다.","身近なものを撮ってMuseに確認しましょう。送信前に写真を確認できます。","Photograph a nearby object and ask Muse to check it. Review the photo before sending."))
             .setPositiveButton(funText("사진 찍기","撮影","Take photo")){_,_->
-                val lang=when(UiText.language(this)){DisplayLanguage.KO->InputLanguage.KOREAN;DisplayLanguage.JA->InputLanguage.JAPANESE;DisplayLanguage.EN->InputLanguage.ENGLISH}
+                val lang=InputLanguage.of(UiText.language(this))
                 startActivity(Intent(this,CameraActivity::class.java).putExtra("hunt_prompt",FunPrompts.hunt(huntLabel(),lang)).putExtra("hunt_language",lang.name))
             }.setNeutralButton(funText("다른 미션","別のミッション","Another target")){_,_->funModes.mission=(funModes.mission+1)%5;showHunt()}
             .setNegativeButton(funText("종료","終了","End")){_,_->endFunMode()}.show()
@@ -263,8 +263,8 @@ class MainActivity : MuseActivity() {
     private fun choosePractice() {
         stopContinuous(false);speech.stop()
         controls=MuseAlertDialogBuilder(this).setTitle(funText("연습할 언어","練習する言語","Practice language"))
-            .setItems(arrayOf("한국어","日本語","English")){_,which->
-                val chosen=arrayOf(InputLanguage.KOREAN,InputLanguage.JAPANESE,InputLanguage.ENGLISH)[which]
+            .setItems(InputLanguage.spoken.map{it.label}.toTypedArray()){_,which->
+                val chosen=InputLanguage.spoken[which]
                 controls=MuseAlertDialogBuilder(this).setTitle(funText("상황 선택 · 연습 시작","場面を選んで開始","Choose a scenario to start"))
                     .setItems(arrayOf(funText("카페 주문","カフェで注文","Order at a cafe"),funText("여행·길 묻기","旅行・道を尋ねる","Travel / directions"),funText("일상 대화","日常会話","Everyday chat"))){_,scene->
                         if(!connected || sending || recording){screen.showNotice(funText("Muse 연결 후 다시 시작해 주세요.","Muse接続後に再開してください。","Connect to Muse before starting."));return@setItems}
@@ -610,6 +610,9 @@ class MainActivity : MuseActivity() {
                     SettingsRow("Appearance", "Rotation", { tumble.label }) {
                         // Whether the Muse tumbles over when the device is held upside down: as Android's rotation lock says, always, or never.
                         ui.edit().putString("tumble", tumble.next().stored).apply() },
+                    SettingsRow("Appearance", "Display language", { UiText.language(this).label }) {
+                        UiText.set(this, DisplayLanguage.entries[(UiText.language(this).ordinal + 1) % DisplayLanguage.entries.size])
+                        refreshLanguageControls(); screen.refreshDisplayLanguage() },
                     SettingsRow("Device", "Bluetooth") { openBluetooth() },
                     SettingsRow("Device", "Music controls", { if (screen.music.allowed) "On" else "Off" }) {
                         // Android only lets an app see what is playing once the owner switches this on.
@@ -869,7 +872,7 @@ class MainActivity : MuseActivity() {
             entry("screen",funText("화면 자동 꺼짐","画面の自動消灯","Screen timeout"),funText("Muse 화면 계속 켜기 선택","Muse画面の常時点灯","Choose whether Muse stays awake")){showScreenTimeoutSettings()},
             entry("clock",funText("충전 중 탁상시계","充電中の置き時計","Charging desk clock"),funText("시계 표시·전환 대기 시간","時計表示・切替待ち時間","Clock display and idle delay")){showDeskClockSettings()},
             entry("avatar",funText("반응하는 아바타","アバターの動き","Reactive avatar"),funText("대화 중 아바타 움직임","会話中のアバターの動き","Avatar animation during conversation")){showAvatarSettings()},
-            entry("language",funText("표시 언어","表示言語","Display language"),"한국어 · 日本語 · English"){showSettingsLanguage()},
+            entry("language",funText("표시 언어","表示言語","Display language"),DisplayLanguage.entries.joinToString(" · "){it.label}){showSettingsLanguage()},
             entry("power",funText("전원 끄기","電源を切る","Power off"),funText("Android 전원 메뉴 열기","Androidの電源メニューを開く","Open Android's power menu"),funText("기기","端末","Device")){requestPowerMenu()}
         )
         settingsDialog=MuseSettingsDialog(this,entries,::wifiSettingsSummary){
@@ -1294,9 +1297,9 @@ class MainActivity : MuseActivity() {
         screen.showOverlay(AnswerCard(this, kind, params, AvatarSync.accentBright(this), picture) { screen.hideOverlay() })
         fun word(name: String) = params.optString(name).let { if (it == "null") "" else it.trim() }
         addToChat("card-$key", when (kind) {
-            "weather" -> "**Weather**" + (if (word("location").isBlank()) "" else ": " + word("location")) + "\n" + listOf(word("condition"), word("temperature") + "°",
-                word("rain_percent").takeIf { it.isNotBlank() }?.let { "$it% rain" }.orEmpty(), word("wind")).filter { it.isNotBlank() && it != "°" }.joinToString(" · ")
-            "score" -> "**" + listOf(word("league"), word("status")).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Score" } + "**\n" +
+            "weather" -> "**" + tr("Weather") + "**" + (if (word("location").isBlank()) "" else ": " + word("location")) + "\n" + listOf(word("condition"), word("temperature") + "°",
+                word("rain_percent").takeIf { it.isNotBlank() }?.let { tr("$it% rain") }.orEmpty(), word("wind")).filter { it.isNotBlank() && it != "°" }.joinToString(" · ")
+            "score" -> "**" + listOf(word("league"), word("status")).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { tr("Score") } + "**\n" +
                 word("away_team") + " " + word("away_score") + " · " + word("home_team") + " " + word("home_score") + (if (word("detail").isBlank()) "" else "\n" + word("detail"))
             else -> "**" + word("title") + "**" + (if (word("label").isBlank()) "" else " · " + word("label")) + "\n" + word("body")
         })
@@ -1418,7 +1421,7 @@ class MainActivity : MuseActivity() {
                     val card = AlarmCard(this@MainActivity,
                         { LocalClock.entries(this@MainActivity).filter { it.state == "ringing" }.forEach { LocalClock.change(this@MainActivity, it.id, "stop") } },
                         { LocalClock.entries(this@MainActivity).filter { it.state == "ringing" }.forEach { LocalClock.change(this@MainActivity, it.id, "snooze") } })
-                    card.title = ring.title.ifBlank { if (ring.kind == "timer") "Timer" else "Alarm" }
+                    card.title = ring.title.ifBlank { tr(if (ring.kind == "timer") "Timer" else "Alarm") }
                     card.time = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
                     ringCard = card; screen.setLocked(false); screen.showOverlay(card)
                 }
@@ -1615,7 +1618,7 @@ class MainActivity : MuseActivity() {
         sendJob = scope.launch {
             try {
                 startReplyWaiting()
-                val userId = withContext(Dispatchers.IO) { current.sendVoice(wav, "This is a voice note I recorded on my Rabbit r1. Keep what matters from it and reply briefly.") }
+                val userId = withContext(Dispatchers.IO) { current.sendVoice(wav, tr("This is a voice note I recorded on my Rabbit r1. Keep what matters from it and reply briefly.")) }
                 file.delete()
                 android.util.Log.i("MuseR1", "note: sent")
                 if (notesDir.listFiles()?.isNotEmpty() == true) { noteRetry?.cancel(); noteRetry = scope.launch { delay(15_000); sendWaitingNotes() } }
@@ -2120,13 +2123,13 @@ class MainActivity : MuseActivity() {
         fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
         val view = android.view.TextureView(this)
         val note = android.widget.TextView(this).apply {
-            text = "Calling Muse…"; setTextColor(android.graphics.Color.WHITE); textSize = 18f; gravity = android.view.Gravity.CENTER
+            text = tr("Calling Muse…"); setTextColor(android.graphics.Color.WHITE); textSize = 18f; gravity = android.view.Gravity.CENTER
         }
         val hangUp = android.widget.TextView(this).apply {
-            text = "End"; setTextColor(android.graphics.Color.WHITE); textSize = 16f; gravity = android.view.Gravity.CENTER
+            text = tr("End"); setTextColor(android.graphics.Color.WHITE); textSize = 16f; gravity = android.view.Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(android.graphics.Color.rgb(214, 48, 49)) }
-            contentDescription = "End the call"
+            contentDescription = tr("End the call")
         }
         // Muse's picture comes on white. As a gadget with a round screen would, show it through a cutout on black:
         // the shape and the cut the owner chose for the avatar (a circle if they chose nothing).

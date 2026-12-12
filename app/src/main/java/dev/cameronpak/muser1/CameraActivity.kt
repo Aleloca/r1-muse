@@ -112,7 +112,7 @@ class CameraActivity : MuseActivity(), SurfaceHolder.Callback {
         save = button(t("사진 저장", "写真を保存", "Save photo")) { savePhoto() }
         ask = button(t("Muse에 질문", "Museに質問", "Ask Muse"), primary = true) {
             val language=InputLanguage.entries.firstOrNull {it.name==intent.getStringExtra("hunt_language") && it!=InputLanguage.AUTO}
-                ?: when(UiText.language(this)){DisplayLanguage.JA->InputLanguage.JAPANESE;DisplayLanguage.EN->InputLanguage.ENGLISH;else->InputLanguage.KOREAN}
+                ?: InputLanguage.of(UiText.language(this))
             askMuse(intent.getStringExtra("hunt_prompt"),language)
         }
         bottom.addView(ask, LinearLayout.LayoutParams(dp(116), dp(48)))
@@ -188,7 +188,7 @@ class CameraActivity : MuseActivity(), SurfaceHolder.Callback {
             info.text = t("휠: 전면·후면 전환 · 측면 버튼: 촬영", "ホイール: 前面・背面 · サイド: 撮影", "Wheel: front/back · Side button: capture")
             if (museCapture) {
                 // Muse asked for this photo: say so, give the camera a moment to settle, then take it.
-                info.text = "Muse is taking a photo"; capture.isEnabled = false; switchCamera.isEnabled = false
+                info.text = UiText.translate(this, "Muse is taking a photo"); capture.isEnabled = false; switchCamera.isEnabled = false
                 surface.postDelayed({ shoot() }, 1500)
             }
         } catch (_: Exception) {
@@ -256,15 +256,14 @@ class CameraActivity : MuseActivity(), SurfaceHolder.Callback {
     }.getOrNull()
     private fun choosePhotoLanguage() {
         if (busy || jpeg == null) return
-        val languages = arrayOf(InputLanguage.KOREAN, InputLanguage.JAPANESE, InputLanguage.ENGLISH)
+        val languages = InputLanguage.spoken
         MuseAlertDialogBuilder(this).setTitle(t("번역할 언어", "翻訳先の言語", "Translate into"))
             .setItems(languages.map { it.label }.toTypedArray()) { _, index ->
                 askMuse(PhotoPrompts.translate(languages[index]), languages[index])
             }.setNegativeButton(t("취소", "キャンセル", "Cancel"), null).show()
     }
 
-    private fun askMuse(preset: String? = null, replyLanguage: InputLanguage = when (UiText.language(this)) {
-        DisplayLanguage.KO -> InputLanguage.KOREAN; DisplayLanguage.JA -> InputLanguage.JAPANESE; DisplayLanguage.EN -> InputLanguage.ENGLISH }) {
+    private fun askMuse(preset: String? = null, replyLanguage: InputLanguage = InputLanguage.of(UiText.language(this))) {
         val data = jpeg ?: return
         if (busy) return
         // Local change: in simple mode one tap sends the photo at once, as on the Charm; anything more is asked by voice.

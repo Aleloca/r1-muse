@@ -190,7 +190,7 @@ internal class MuseScreen(
     var nextTag: String? = null
     private fun styleLabel(tag: String) {
         val accent = if (tag == "YOU SAID") Color.rgb(120, 124, 132) else AvatarSync.themeColor(context)
-        captionLabel.text = tag
+        captionLabel.text = UiText.translate(context, tag)
         captionLabel.setTextColor(Color.rgb((Color.red(accent) + 255) / 2 + 20, (Color.green(accent) + 255) / 2 + 20, (Color.blue(accent) + 255) / 2 + 20).let {
             Color.rgb(Color.red(it).coerceAtMost(255), Color.green(it).coerceAtMost(255), Color.blue(it).coerceAtMost(255)) })
         captionLabel.background = android.graphics.drawable.GradientDrawable().apply {
@@ -251,7 +251,7 @@ internal class MuseScreen(
         }
         // A way out: the owner may not want to answer. Also a swipe down, or just talking.
         val skip = TextView(context).apply {
-            text = "✕  Not now"; textSize = 13f; setTextColor(Color.rgb(190, 190, 198)); gravity = Gravity.CENTER
+            text = UiText.translate(context, "✕  Not now"); textSize = 13f; setTextColor(Color.rgb(190, 190, 198)); gravity = Gravity.CENTER
             setPadding(dp(18), dp(8), dp(18), dp(8))
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(Color.argb(215, 34, 34, 40)) }
             setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); hideOptions() }
@@ -1218,9 +1218,9 @@ internal class MuseScreen(
 
     init {
         setBackgroundColor(background)
-        contentDescription = "Muse. Hold the empty background for device controls."
+        contentDescription = UiText.translate(context, "Muse. Hold the empty background for device controls.")
         setOnLongClickListener { onControls(); true }
-        avatar.contentDescription = "Muse. Hold to talk, then release to send. Tap for pet mode."
+        avatar.contentDescription = UiText.translate(context, "Muse. Hold to talk, then release to send. Tap for pet mode.")
         // Local change: open the microphone only after a 300 ms hold, like the side button,
         // so a tap on the character no longer listens for a split second.
         var pressStarted = false
@@ -1470,8 +1470,8 @@ internal class MuseScreen(
             val active = index == history.lastIndex && indicator != null
             val snapshot = if (simple) turn.user?.let { photoMarker.find(it) } else null
             if (snapshot != null) {
-                section("You", snapshot.value, muted, bare = true)
-                turn.user!!.replace(snapshot.value, "").trim().takeIf { it.isNotBlank() }?.let { section("You", it, muted) }
+                section(UiText.translate(context, "You"), snapshot.value, muted, bare = true)
+                turn.user!!.replace(snapshot.value, "").trim().takeIf { it.isNotBlank() }?.let { section(UiText.translate(context, "You"), it, muted) }
             } else
             if (!simple || active || !turn.user.isNullOrBlank()) section(UiText.translate(context, if (turn.translationTarget != null) "원문" else "You"), turn.user?.takeIf { it.isNotBlank() } ?: if (active) "\uFFFC" else UiText.translate(context, "Transcript unavailable"), muted)
             if (active) voiceIndicator?.let { transcript.setSpan(it, transcript.length - 1, transcript.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
@@ -1496,7 +1496,7 @@ internal class MuseScreen(
         }
         shownHistory = history; shownIndicator = indicator
         message.contentDescription = if (indicator == null) null else transcript.toString().replace("\uFFFC",
-            if (indicator == Phase.LISTENING) "Recording. Release to send." else "Transcribing voice note.")
+            UiText.translate(context, if (indicator == Phase.LISTENING) "Recording. Release to send." else "Transcribing voice note."))
         updatingTranscript = true
         val position = scroll.scrollY
         message.text = transcript
@@ -1524,7 +1524,7 @@ internal class MuseScreen(
     private var notePill: String? = null
     private var notePillUntil = 0L
     /** A short notice over the Muse's lower body, such as "Device hot", for a few seconds. */
-    fun flashPill(text: String, millis: Long = 4000) { notePill = text; notePillUntil = android.os.SystemClock.uptimeMillis() + millis; invalidate() }
+    fun flashPill(text: String, millis: Long = 4000) { notePill = UiText.translate(context, text); notePillUntil = android.os.SystemClock.uptimeMillis() + millis; invalidate() }
     private fun pill(canvas: Canvas, label: String, centerY: Float, dot: Int?, strength: Float) {
         pillText.textSize = dp(15).toFloat(); pillText.alpha = (255 * strength).toInt()
         val textWidth = pillText.measureText(label)
@@ -1626,14 +1626,14 @@ internal class MuseScreen(
         if (phase == Phase.LISTENING) hideOptions()
         if (simple && phase == Phase.SPEAKING) startCaptions()
         refreshAvatar()
-        avatar.contentDescription = when (phase) {
+        avatar.contentDescription = UiText.translate(context, when (phase) {
             Phase.LISTENING -> "Muse is listening. Release to send."
             Phase.THINKING -> "Muse is thinking."
             Phase.SPEAKING -> "Muse is speaking. Hold to interrupt and talk."
             Phase.QUIET -> "Muse. Hold to talk, then release to send. Tap for device controls."
-        }
+        })
         if (phase != Phase.QUIET) {
-            if (!conversation && message.text.isBlank()) message.text = "Speak, then release the side button."
+            if (!conversation && message.text.isBlank()) message.text = UiText.translate(context, "Speak, then release the side button.")
             showConversationArea()
         }
     }
@@ -1896,7 +1896,7 @@ internal class MuseScreen(
         fun setLevel(current: Int, max: Int) {
             level = current
             steps = max
-            contentDescription = if (current == 0) "Media volume muted" else "Media volume $current of $max"
+            contentDescription = UiText.translate(context, if (current == 0) "Media volume muted" else "Media volume $current of $max")
             invalidate()
         }
 

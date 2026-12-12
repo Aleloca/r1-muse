@@ -16,7 +16,7 @@ class ClockRingService:Service(){
         val ringing=LocalClock.entries(this).filter{it.state=="ringing"}
         if(ringing.isEmpty()){stopSelf();return START_NOT_STICKY}
         val nm=getSystemService(NotificationManager::class.java)
-        val channel=NotificationChannel("local-clock-ring","R1 alarms & timers",NotificationManager.IMPORTANCE_HIGH).apply{setSound(null,null);lockscreenVisibility=Notification.VISIBILITY_PUBLIC}
+        val channel=NotificationChannel("local-clock-ring",UiText.translate(this,"R1 alarms & timers"),NotificationManager.IMPORTANCE_HIGH).apply{setSound(null,null);lockscreenVisibility=Notification.VISIBILITY_PUBLIC}
         nm.createNotificationChannel(channel)
         val stop=PendingIntent.getService(this,1,Intent(this,ClockDismissService::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n=Notification.Builder(this,"local-clock-ring").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)

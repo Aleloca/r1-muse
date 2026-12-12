@@ -52,7 +52,7 @@ internal class SettingsPanel(context: Context, private val accent: Int, private 
         }, LinearLayout.LayoutParams(dp(52), dp(44)))
         head.addView(TextView(context).apply {
             // The Charm heads its settings pages in spaced capitals.
-            text = heading.uppercase(); textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(18), 0, 0, 0)
+            text = UiText.translate(context, heading).uppercase(); textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(18), 0, 0, 0)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = .2f
         })
         list.addView(head)
@@ -61,7 +61,7 @@ internal class SettingsPanel(context: Context, private val accent: Int, private 
             if (row.group != group) {
                 group = row.group
                 list.addView(TextView(context).apply {
-                    text = group; textSize = 11f; typeface = Typeface.MONOSPACE; letterSpacing = .18f; isAllCaps = true
+                    text = UiText.translate(context, group); textSize = 11f; typeface = Typeface.MONOSPACE; letterSpacing = .18f; isAllCaps = true
                     setTextColor(accent); setPadding(dp(22), dp(18), dp(22), dp(6))
                 })
             }
@@ -78,9 +78,9 @@ internal class SettingsPanel(context: Context, private val accent: Int, private 
                 background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(accent) }
             }, LinearLayout.LayoutParams(dp(12), dp(12)))
             line.addView(TextView(context).apply {
-                text = row.title; textSize = 17f; setTextColor(Color.WHITE); setPadding(dp(14), 0, 0, 0); maxLines = 1
+                text = UiText.translate(context, row.title); textSize = 17f; setTextColor(Color.WHITE); setPadding(dp(14), 0, 0, 0); maxLines = 1
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            line.addView(TextView(context).apply { text = row.value(); textSize = 15f; setTextColor(Color.rgb(160, 162, 172)) })
+            line.addView(TextView(context).apply { text = UiText.translate(context, row.value()); textSize = 15f; setTextColor(Color.rgb(160, 162, 172)) })
             list.addView(line, LinearLayout.LayoutParams(-1, dp(54)).apply { leftMargin = dp(12); rightMargin = dp(12); topMargin = dp(6) })
         }
         list.addView(View(context), LinearLayout.LayoutParams(-1, dp(24)))
@@ -193,7 +193,7 @@ internal class VoiceNotes(context: Context) : View(context) {
             paint.color = Color.rgb(222, 62, 46)
             canvas.drawRoundRect(dp(26f), ty - dp(22f), dp(84f), ty + dp(4f), dp(6f), dp(6f), paint)
             text.color = Color.WHITE; text.typeface = Typeface.MONOSPACE; text.textSize = dp(14f)
-            canvas.drawText("LIVE", dp(55f), ty - dp(4f), text)
+            canvas.drawText(UiText.translate(context, "LIVE"), dp(55f), ty - dp(4f), text)
         }
         text.color = ink; text.typeface = Typeface.MONOSPACE; text.textSize = dp(30f)
         val cx = if (recording) width / 2f + dp(34f) else width / 2f
@@ -202,7 +202,7 @@ internal class VoiceNotes(context: Context) : View(context) {
         text.textSize = dp(11f)
         canvas.drawText("MIN", cx - dp(36f), ty, text); canvas.drawText("SEC", cx + dp(66f), ty, text)
         text.typeface = Typeface.DEFAULT; text.textSize = dp(13f)
-        canvas.drawText(if (recording) "Tap to stop and send to Muse" else "Tap to record a note, up to a minute", width / 2f, ty + dp(30f), text)
+        canvas.drawText(UiText.translate(context, if (recording) "Tap to stop and send to Muse" else "Tap to record a note, up to a minute"), width / 2f, ty + dp(30f), text)
         // The one big button: record, or stop.
         val k = button(); paint.color = amber
         canvas.drawRoundRect(k, k.height() / 2, k.height() / 2, paint)

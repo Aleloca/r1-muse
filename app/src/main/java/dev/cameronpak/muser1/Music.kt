@@ -124,7 +124,7 @@ internal class MusicCard(context: Context, private val music: MusicWatch, privat
         }
         canvas.restore()
         text.color = ink; text.textSize = dp(25f); text.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        canvas.drawText(android.text.TextUtils.ellipsize(music.title.ifBlank { "Nothing playing" }, android.text.TextPaint(text), width - dp(70f), android.text.TextUtils.TruncateAt.END).toString(), width / 2f, dp(214f), text)
+        canvas.drawText(android.text.TextUtils.ellipsize(music.title.ifBlank { UiText.translate(context, "Nothing playing") }, android.text.TextPaint(text), width - dp(70f), android.text.TextUtils.TruncateAt.END).toString(), width / 2f, dp(214f), text)
         text.textSize = dp(21f); text.typeface = Typeface.DEFAULT; text.alpha = 150
         canvas.drawText(android.text.TextUtils.ellipsize(music.artist, android.text.TextPaint(text), width - dp(70f), android.text.TextUtils.TruncateAt.END).toString(), width / 2f, dp(244f), text)
         text.alpha = 255

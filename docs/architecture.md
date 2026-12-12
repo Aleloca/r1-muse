@@ -62,6 +62,7 @@ Protocol notes:
 | `CallAudio.kt`, `OpusCodec.kt`, `VideoSink.kt` | A live call's microphone and speaker, Opus encoder and decoder, and H.264 decoder. |
 | `UpdateCheck.kt` | Daily check of this repository's release list. |
 | `ControlTray.kt`, `Panels.kt` | The swipe-up tray, settings pages, voice notes. |
+| `UiText.kt`, `ItalianText.kt` | Korean, Japanese and English sit side by side at each call; Italian is looked up by the English text. |
 | `Polish.kt` | Alarm card, theme picker, weather, score and briefing cards. |
 | `Toys.kt` | The four games. |
 | `Spaces.kt` | Files of a Space (a small web app Muse built): fetched from the workspace with the gadget file call, kept on the device, and served to the page viewer under an address of its own per Space. |

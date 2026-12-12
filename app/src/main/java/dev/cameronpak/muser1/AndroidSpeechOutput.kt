@@ -36,7 +36,7 @@ internal class AndroidSpeechOutput(private val context: Context, private val onS
         if (closed) return
         if (result != TextToSpeech.SUCCESS) { fail("SPEECH UNAVAILABLE"); return }
         // Local change: start in the display language instead of always Korean.
-        val start = when (UiText.language(context)) { DisplayLanguage.KO -> Locale.KOREA; DisplayLanguage.JA -> Locale.JAPAN; DisplayLanguage.EN -> Locale.US }
+        val start = when (UiText.language(context)) { DisplayLanguage.KO -> Locale.KOREA; DisplayLanguage.JA -> Locale.JAPAN; DisplayLanguage.EN -> Locale.US; DisplayLanguage.IT -> Locale.ITALY }
         if (engine.setLanguage(start) < 0) { fail("SPEECH UNAVAILABLE"); return }
         engine.voices?.firstOrNull { it.locale.language == start.language && !it.isNetworkConnectionRequired }?.let { engine.voice = it }
         engine.setAudioAttributes(attributes)

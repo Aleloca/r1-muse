@@ -48,7 +48,7 @@ class WebActivity : Activity() {
         val close = TextView(this).apply {
             text = "\u2715"; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Color.argb(210, 20, 20, 24)) }
-            contentDescription = "Close page"
+            contentDescription = UiText.translate(this@WebActivity, "Close page")
             setOnClickListener { finish() }
         }
         val size = (46 * density).toInt()

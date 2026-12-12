@@ -58,7 +58,7 @@ internal class DisplayHistory(context: Context) {
                     } catch (error: Exception) { file.failWrite(output); throw error }
                 } catch (_: Exception) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(app, "Couldn't save display history.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(app, UiText.translate(app, "Couldn't save display history."), Toast.LENGTH_LONG).show()
                     }
                 }
             }

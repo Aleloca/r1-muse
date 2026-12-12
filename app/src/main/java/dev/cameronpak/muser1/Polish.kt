@@ -44,7 +44,7 @@ internal class AlarmCard(context: Context, private val onStop: () -> Unit, priva
         c.save(); c.rotate(swing * 3.2f, width / 2f, height / 2f); c.translate(swing * dp(5f), 0f); c.scale(pop, pop, width / 2f, height / 2f)
         p.color = Color.rgb(255, 122, 24); c.drawRoundRect(card, dp(44f), dp(44f), p)
         text.color = Color.rgb(120, 44, 0); text.textAlign = Paint.Align.LEFT; text.letterSpacing = .18f; text.textSize = dp(13f); text.isFakeBoldText = true
-        c.drawText(title.uppercase().take(22), card.left + dp(30f), card.top + dp(46f), text)
+        c.drawText(UiText.translate(context, title).uppercase().take(22), card.left + dp(30f), card.top + dp(46f), text)
         text.letterSpacing = .04f; text.textSize = dp(86f); text.color = Color.rgb(74, 26, 0); text.textAlign = Paint.Align.CENTER
         c.drawText(time, width / 2f, card.centerY() + dp(20f), text)
         val by = card.bottom - dp(82f)
@@ -52,7 +52,7 @@ internal class AlarmCard(context: Context, private val onStop: () -> Unit, priva
         p.color = Color.rgb(232, 96, 8); c.drawRoundRect(stop, dp(20f), dp(20f), p); c.drawRoundRect(snooze, dp(28f), dp(28f), p)
         p.color = Color.rgb(74, 26, 0); c.drawRoundRect(stop.centerX() - dp(10f), stop.centerY() - dp(10f), stop.centerX() + dp(10f), stop.centerY() + dp(10f), dp(4f), dp(4f), p)
         text.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); text.isFakeBoldText = false; text.letterSpacing = 0f; text.textSize = dp(20f)
-        c.drawText("Snooze", snooze.centerX(), snooze.centerY() + dp(7f), text); text.typeface = Typeface.MONOSPACE
+        c.drawText(UiText.translate(context, "Snooze"), snooze.centerX(), snooze.centerY() + dp(7f), text); text.typeface = Typeface.MONOSPACE
         c.restore()
         postInvalidateOnAnimation()
     }
@@ -83,7 +83,7 @@ internal class ThemePicker(context: Context, private val own: Int, private var c
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.BLACK)
         text.typeface = Typeface.MONOSPACE; text.letterSpacing = .2f; text.textSize = dp(15f); text.color = Color.WHITE; text.isFakeBoldText = true
-        c.drawText("THEME", width / 2f, dp(46f), text); text.letterSpacing = 0f; text.isFakeBoldText = false
+        c.drawText(UiText.translate(context, "THEME"), width / 2f, dp(46f), text); text.letterSpacing = 0f; text.isFakeBoldText = false
         p.style = Paint.Style.STROKE; p.strokeWidth = dp(3f); p.strokeCap = Paint.Cap.ROUND; p.color = Color.WHITE
         c.drawLine(dp(38f), dp(30f), dp(28f), dp(40f), p); c.drawLine(dp(28f), dp(40f), dp(38f), dp(50f), p); p.style = Paint.Style.FILL
         val hsv = FloatArray(3).also { Color.colorToHSV(current, it) }
@@ -95,7 +95,7 @@ internal class ThemePicker(context: Context, private val own: Int, private var c
             if (picked) { p.style = Paint.Style.STROKE; p.strokeWidth = dp(3f); p.color = Color.WHITE; c.drawCircle(s[0], s[1], dp(22f), p); p.style = Paint.Style.FILL }
             if (i == 0) { p.color = Color.argb(200, 0, 0, 0); c.drawCircle(s[0], s[1], dp(4f), p) } }
         text.typeface = Typeface.DEFAULT; text.textSize = dp(13f); text.color = Color.rgb(150, 152, 164)
-        c.drawText(if (chosen == null) "Following your Muse's colour" else "Tap the top dot to follow your Muse", width / 2f, height - dp(26f), text)
+        c.drawText(UiText.translate(context, if (chosen == null) "Following your Muse's colour" else "Tap the top dot to follow your Muse"), width / 2f, height - dp(26f), text)
     }
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -127,7 +127,7 @@ internal class CutPicker(context: Context, private var shape: Int, private var v
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.BLACK)
         text.typeface = Typeface.MONOSPACE; text.letterSpacing = .2f; text.textSize = dp(15f); text.color = Color.WHITE; text.isFakeBoldText = true
-        c.drawText("AVATAR SHAPE", width / 2f, dp(46f), text); text.letterSpacing = 0f; text.isFakeBoldText = false
+        c.drawText(UiText.translate(context, "AVATAR SHAPE"), width / 2f, dp(46f), text); text.letterSpacing = 0f; text.isFakeBoldText = false
         p.style = Paint.Style.STROKE; p.strokeWidth = dp(3f); p.strokeCap = Paint.Cap.ROUND; p.color = Color.WHITE
         c.drawLine(dp(38f), dp(30f), dp(28f), dp(40f), p); c.drawLine(dp(28f), dp(40f), dp(38f), dp(50f), p); p.style = Paint.Style.FILL
         // The owner's own clip inside the circle; a tighter cut shows less of it, larger.
@@ -151,10 +151,10 @@ internal class CutPicker(context: Context, private var shape: Int, private var v
         p.color = accent; c.drawLine(trackLeft, trackY, knob, trackY, p); p.style = Paint.Style.FILL
         c.drawCircle(knob, trackY, dp(13f), p)
         text.typeface = Typeface.DEFAULT; text.textSize = dp(12f); text.color = Color.rgb(150, 152, 164)
-        text.textAlign = Paint.Align.LEFT; c.drawText("Cut less", trackLeft - dp(8f), trackY + dp(34f), text)
-        text.textAlign = Paint.Align.RIGHT; c.drawText("Cut more", trackRight + dp(8f), trackY + dp(34f), text); text.textAlign = Paint.Align.CENTER
+        text.textAlign = Paint.Align.LEFT; c.drawText(UiText.translate(context, "Cut less"), trackLeft - dp(8f), trackY + dp(34f), text)
+        text.textAlign = Paint.Align.RIGHT; c.drawText(UiText.translate(context, "Cut more"), trackRight + dp(8f), trackY + dp(34f), text); text.textAlign = Paint.Align.CENTER
         text.color = Color.WHITE; c.drawText("$value%", width / 2f, trackY + dp(34f), text); text.color = Color.rgb(150, 152, 164)
-        if (!pale) c.drawText("Your avatar sits on black, so nothing is cut", width / 2f, height - dp(12f), text)
+        if (!pale) c.drawText(UiText.translate(context, "Your avatar sits on black, so nothing is cut"), width / 2f, height - dp(12f), text)
     }
     private var dragging = false
     @SuppressLint("ClickableViewAccessibility")
@@ -201,8 +201,8 @@ internal class AnswerCard(context: Context, private val kind: String, private va
     private fun weather(c: Canvas) {
         val t = (android.os.SystemClock.uptimeMillis() - born) / 1000f
         val sky = word("condition").lowercase(); val night = data.optBoolean("night", false)
-        val wet = Regex("rain|drizzle|shower|storm|thunder").containsMatchIn(sky); val snow = sky.contains("snow") || sky.contains("sleet")
-        val grey = wet || snow || Regex("cloud|overcast|fog|mist|haze").containsMatchIn(sky)
+        val wet = Regex("rain|drizzle|shower|storm|thunder|piogg|piov|rovesc|tempor").containsMatchIn(sky); val snow = sky.contains("snow") || sky.contains("sleet") || Regex("\\bneve|nevic|nevos|nevisch").containsMatchIn(sky)
+        val grey = wet || snow || Regex("cloud|overcast|fog|mist|haze|nuvol|copert|nebbi|foschi").containsMatchIn(sky)
         val top = when { night -> Color.rgb(8, 14, 44); wet -> Color.rgb(58, 70, 92); snow -> Color.rgb(150, 164, 186); grey -> Color.rgb(88, 132, 190); else -> Color.rgb(34, 122, 232) }
         val low = when { night -> Color.rgb(34, 44, 96); wet -> Color.rgb(112, 124, 144); snow -> Color.rgb(214, 222, 234); grey -> Color.rgb(176, 202, 232); else -> Color.rgb(132, 198, 255) }
         p.alpha = 255; p.shader = android.graphics.LinearGradient(0f, 0f, 0f, height.toFloat(), top, low, android.graphics.Shader.TileMode.CLAMP); c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p); p.shader = null
@@ -219,7 +219,7 @@ internal class AnswerCard(context: Context, private val kind: String, private va
             repeat(50) { val x = r.nextFloat() * width + (sin(t * 1.3 + it) * dp(8f)).toFloat(); val y = ((r.nextFloat() * height + t * dp(60f)) % height); c.drawCircle(x, y, dp(2f) + r.nextFloat() * dp(2.4f), p) } }
         text.setShadowLayer(dp(8f), 0f, dp(2f), Color.argb(90, 0, 0, 40))
         text.typeface = Typeface.create("sans-serif", Typeface.NORMAL); text.color = Color.WHITE; text.textSize = dp(26f)
-        c.drawText(fit(word("condition").ifBlank { "Weather" }, width - dp(60f)), width / 2f, height * .30f, text)
+        c.drawText(fit(word("condition").ifBlank { UiText.translate(context, "Weather") }, width - dp(60f)), width / 2f, height * .30f, text)
         word("location").takeIf { it.isNotBlank() }?.let { text.textSize = dp(15f); text.alpha = 210; c.drawText(fit(it, width - dp(60f)), width / 2f, height * .30f - dp(34f), text); text.alpha = 255 }
         text.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); text.textSize = dp(128f)
         val degrees = word("temperature").substringBefore(".").ifBlank { "--" }

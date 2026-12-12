@@ -77,7 +77,7 @@ internal class Toys(context: Context, private val accent: Int) : View(context) {
     }
     private fun label(c: Canvas, words: String, y: Float, size: Float = 15f, color: Int = Color.WHITE) {
         text.typeface = Typeface.MONOSPACE; text.letterSpacing = .16f; text.textSize = dp(size); text.color = color; text.isFakeBoldText = true
-        c.drawText(words, width / 2f, y, text); text.letterSpacing = 0f; text.isFakeBoldText = false
+        c.drawText(UiText.translate(context, words), width / 2f, y, text); text.letterSpacing = 0f; text.isFakeBoldText = false
     }
 
     // ---------------------------------------------------------------- spinner
@@ -181,8 +181,8 @@ internal class Toys(context: Context, private val accent: Int) : View(context) {
         racket(c, me, .03f, true)
         text.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); text.textSize = dp(22f); text.color = Color.rgb(60, 66, 86)
         c.drawText(points[min(mine, 3)] + " - " + points[min(theirs, 3)], width / 2f, dp(52f), text)
-        text.textSize = dp(12f); c.drawText("GAMES $gamesMine - $gamesTheirs", width / 2f, dp(72f), text)
-        if (now < quipUntil) { text.textSize = dp(18f); text.color = Color.rgb(80, 88, 112); c.drawText(quip, width / 2f, height * .56f, text) }
+        text.textSize = dp(12f); c.drawText(UiText.translate(context, "GAMES $gamesMine - $gamesTheirs"), width / 2f, dp(72f), text)
+        if (now < quipUntil) { text.textSize = dp(18f); text.color = Color.rgb(80, 88, 112); c.drawText(UiText.translate(context, quip), width / 2f, height * .56f, text) }
     }
 
     // ---------------------------------------------------------------- pinball (table units: 0..1 across, 0..1.42 down)
