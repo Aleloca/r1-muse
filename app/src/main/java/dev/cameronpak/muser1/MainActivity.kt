@@ -100,7 +100,9 @@ class MainActivity : MuseActivity() {
     private lateinit var settingsButton: android.widget.ImageButton
     private var settingsDialog:MuseSettingsDialog?=null
     private var returnToSettings=false
-    private var quietMode = false
+    private var voiceMode = 0 // 0 = all replies, 1 = own replies only (unprompted muted), 2 = silent
+    private val quietMode get() = voiceMode == 2
+    private val unpromptedMuted get() = voiceMode != 0
     private var replySpeechStopped=false
     private var stopControlVisible=false
     private val playbackControls=object:Runnable {
@@ -532,7 +534,8 @@ class MainActivity : MuseActivity() {
             setOnClickListener { showSettingsMenu() }
         }
         cameraBar.addView(settingsButton,android.widget.FrameLayout.LayoutParams(dp(48),dp(48),android.view.Gravity.END).apply{rightMargin=dp(12)})
-        quietMode = getSharedPreferences("reply_options", MODE_PRIVATE).getBoolean("quiet", false)
+        val replyPrefs = getSharedPreferences("reply_options", MODE_PRIVATE)
+        voiceMode = if (replyPrefs.contains("voice_mode")) replyPrefs.getInt("voice_mode", 0) else if (replyPrefs.getBoolean("quiet", false)) 2 else 0
         quickButton = Button(this).apply {
             textSize = 12f; isAllCaps = false; minWidth = 0; minimumWidth = 0
             setPadding(0, 0, 0, 0); elevation = 0f; stateListAnimator = null
@@ -544,7 +547,7 @@ class MainActivity : MuseActivity() {
             setPadding(0, 0, 0, 0); minimumWidth = 0; minimumHeight = 0; elevation = 0f; stateListAnimator = null
             setOnClickListener {
                 toggleReplyMute()
-                android.widget.Toast.makeText(this@MainActivity, UiText.text(this@MainActivity, if (quietMode) "조용한 모드 켜짐" else "음성 답변 켜짐", if (quietMode) "サイレントモード ON" else "音声応答 ON", if (quietMode) "Quiet mode on" else "Voice replies on"), android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this@MainActivity, when (voiceMode) { 1 -> UiText.text(this@MainActivity, "다른 기기 답변 무음", "よそからの返事は無音", "Unprompted replies muted"); 2 -> UiText.text(this@MainActivity, "무음 모드 켜짐", "サイレントモード ON", "Silent mode on"); else -> UiText.text(this@MainActivity, "음성 답변 켜짐", "音声応答 ON", "All replies spoken") }, android.widget.Toast.LENGTH_SHORT).show()
             }
         }
         cameraBar.addView(quietButton, android.widget.FrameLayout.LayoutParams(dp(48), dp(48), android.view.Gravity.END).apply { rightMargin = dp(60) })
@@ -561,7 +564,7 @@ class MainActivity : MuseActivity() {
             screen.settingsRows = {
                 val ui = getSharedPreferences("gadget_ui", MODE_PRIVATE)
                 listOf(
-                    SettingsRow("Device", "Sound", { if (quietMode) "Off" else "On" }) { quietButton.performClick() },
+                    SettingsRow("Device", "Sound", { when (voiceMode) { 1 -> "Own only"; 2 -> "Silent"; else -> "All" } }) { quietButton.performClick() },
                     SettingsRow("Device", "Wi-Fi and system") { leftForCamera = true; startActivity(Intent(Settings.ACTION_SETTINGS)) },
                     SettingsRow("Appearance", "Theme", { if (AvatarSync.chosenColor(this) == null) "Muse's colour" else "Custom" }) {
                         screen.showOverlay(ThemePicker(this, AvatarSync.ownColor(this), AvatarSync.chosenColor(this)) { picked ->
@@ -714,12 +717,12 @@ class MainActivity : MuseActivity() {
         quickButton.text = if(stopControlVisible)UiText.text(this,"■ 음성 정지","■ 音声停止","■ Stop voice")else UiText.text(this, "빠른 기능", "クイック機能", "Quick actions")
         quickButton.contentDescription=quickButton.text
         paintButton(quickButton,stopControlVisible)
-        quietButton.setImageResource(if (quietMode) R.drawable.ic_quiet else R.drawable.ic_speaker)
-        quietButton.imageTintList=android.content.res.ColorStateList.valueOf(if(quietMode)android.graphics.Color.rgb(162,154,142)else android.graphics.Color.BLACK)
-        quietButton.contentDescription = UiText.text(this, if (quietMode) "음성 OFF: 눌러서 켜기" else "음성 ON: 눌러서 끄기", if (quietMode) "音声 OFF: タップしてオン" else "音声 ON: タップしてオフ", if (quietMode) "Voice OFF: tap to enable" else "Voice ON: tap to disable")
+        quietButton.setImageResource(if (voiceMode == 2) R.drawable.ic_quiet else R.drawable.ic_speaker)
+        quietButton.imageTintList=android.content.res.ColorStateList.valueOf(when(voiceMode){2->android.graphics.Color.rgb(162,154,142);1->android.graphics.Color.rgb(90,90,90);else->android.graphics.Color.BLACK})
+        quietButton.contentDescription = when (voiceMode) { 1 -> UiText.text(this, "다른 기기 답변 무음: 눌러서 변경", "よそからの返事は無音: タップして変更", "Unprompted muted: tap to change"); 2 -> UiText.text(this, "음성 OFF: 눌러서 켜기", "音声 OFF: タップして変更", "Voice OFF: tap to change"); else -> UiText.text(this, "음성 ON: 눌러서 끄기", "全部の返事を再生: タップして変更", "All replies spoken: tap to change") }
         val circle = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(if (!quietMode) android.graphics.Color.rgb(255,139,66) else android.graphics.Color.rgb(23,24,23))
+            setColor(when (voiceMode) { 0 -> android.graphics.Color.rgb(255,139,66); 1 -> android.graphics.Color.rgb(120,113,102); else -> android.graphics.Color.rgb(23,24,23) })
             setStroke(1, android.graphics.Color.rgb(55,56,54))
         }
         quietButton.background = android.graphics.drawable.InsetDrawable(circle, (8 * resources.displayMetrics.density).toInt())
@@ -742,9 +745,9 @@ class MainActivity : MuseActivity() {
     }
     internal val replyMuted get() = quietMode
     internal fun toggleReplyMute() {
-        quietMode = !quietMode
-        getSharedPreferences("reply_options", MODE_PRIVATE).edit().putBoolean("quiet", quietMode).apply()
-        if (quietMode) {
+        voiceMode = (voiceMode + 1) % 3
+        getSharedPreferences("reply_options", MODE_PRIVATE).edit().putInt("voice_mode", voiceMode).apply()
+        if (voiceMode != 0) {
             speech.stop()
             if (continuous && !sending && !recording) scheduleListening()
         }
@@ -1195,7 +1198,7 @@ class MainActivity : MuseActivity() {
         if (unprompted) { if (answersNothing) screen.nextTag = "NEW FROM MUSE"; screen.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
         renderConversation()
         if (unprompted && simpleMode && text.length > LONG_ANSWER) screen.post { screen.openAnswer() }
-        if (unprompted && museVoice && !quietMode) { replySpeechStopped = false; museVoiceSpoken.add(id); speakInMuseVoice(id, text) }
+        if (unprompted && museVoice && !unpromptedMuted) { replySpeechStopped = false; museVoiceSpoken.add(id); speakInMuseVoice(id, text) }
     }
 
     // Local addition: what the web chat shows besides text: what Muse is doing, its browser tasks, result cards.
@@ -1767,7 +1770,7 @@ class MainActivity : MuseActivity() {
         }
         history.add(turn); historyLoaded = true
         languageMode = LanguageMode(scene == "translate", InputLanguage.KOREAN, InputLanguage.JAPANESE)
-        quietMode = scene != "avatar-speaking"; refreshLanguageControls(); refreshQuickControls(); renderConversation()
+        voiceMode = if (scene != "avatar-speaking") 2 else 0; refreshLanguageControls(); refreshQuickControls(); renderConversation()
         status.text = "OFFLINE DEMO · SAMPLE DATA"
         scope.launch {
             historyStore.save(history)
