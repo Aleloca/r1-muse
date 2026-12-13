@@ -24,6 +24,8 @@ Use [r1_escape](https://github.com/RabbitHoleEscapeR1/r1_escape) and
 [mtkclient](https://github.com/bkerler/mtkclient). Read both projects' current instructions; the procedure
 has changed between firmware versions.
 
+On Linux, follow [Unlock and Back Up on Linux](install-android-linux.md), then continue with step 2.
+
 Observed on a unit running rabbitOS v2.3.1, from macOS, December 2026:
 
 - `r1.sh` in r1_escape is for Linux. On macOS the steps were run by hand with mtkclient.
