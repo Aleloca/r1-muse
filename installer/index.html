@@ -3,89 +3,166 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>R1-Muse Installer</title>
+<title>R1-Muse: install Muse on Rabbit R1</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header class="bar-top">
+  <div class="brand"><span class="mark"></span><b>R1-Muse</b><small id="mode">CipherOS 6</small></div>
+  <div class="right">
+    <span class="pill wait" id="pill"><i></i><span>Waiting for Rabbit R1</span></span>
+    <button class="ghost" id="demo">Simulator</button>
+  </div>
+</header>
+
 <aside>
-  <div class="brand"><span class="mark"></span>R1-Muse <small id="mode">Installer</small></div>
+  <div class="label">Companion</div>
   <nav>
-    <button data-page="install" class="on">Install <em id="badge">Ready</em></button>
-    <button data-page="logs">Logs <em id="lines">0</em></button>
-    <button data-page="about">Before you start</button>
+    <button data-page="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+    <button data-page="install"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Install <em id="badge">Idle</em></button>
+    <button data-page="recovery"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/></svg>Recovery</button>
+    <button data-page="logs"><svg viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 18h7"/></svg>Logs <em id="lines">0</em></button>
+    <button data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8l2 2m0-12l-2 2m-8 8l-2 2"/></svg>Settings</button>
   </nav>
-  <div class="unit"><b>Rabbit R1</b><span id="unit">Not connected</span></div>
+  <div class="unit"><div><b>Rabbit R1</b><span id="unit-state">OFFLINE</span></div><small id="unit">Connect USB-C to begin</small></div>
 </aside>
 
 <main>
-  <section id="install" class="page on">
-    <ol class="steps" id="steps">
-      <li class="now">Connect</li><li>Check</li><li>Install</li><li>Done</li>
-    </ol>
-    <div class="stage">
-      <div class="r1" id="r1" aria-hidden="true">
+  <!-- The drawn R1. One copy, moved between the Home and Install pages. -->
+  <div class="scene" id="scene">
+    <div class="r1 idle" id="r1" aria-hidden="true">
+      <div class="depth" id="depth"></div>
+      <div class="face">
         <div class="screen">
-          <div class="top"><span id="s-left">R1</span><span id="s-right"></span></div>
-          <div class="ring" id="ring"><span id="s-big">USB</span></div>
-          <div class="word" id="s-word">Waiting</div>
-          <div class="foot" id="s-foot">PLUG IN</div>
+          <div class="top"><span id="s-left">R1</span><span id="s-right">USB-C</span></div>
+          <div class="ring" id="ring"><span id="s-big">↑</span></div>
+          <div class="word" id="s-word">Waiting for link</div>
+          <div class="foot" id="s-foot">STANDBY</div>
         </div>
-        <div class="side"><div class="eye"></div><div class="wheel"></div></div>
+        <div class="eye"><i></i></div>
+        <div class="wheel" id="wheel"><i></i></div>
+        <div class="ptt"></div>
+      </div>
+    </div>
+    <div class="floor"></div>
+  </div>
+
+  <section id="home" class="page on">
+    <div class="center">
+      <span class="pill wait" data-pill><i></i><span>Waiting for Rabbit R1</span></span>
+      <div class="slot" id="slot-home"></div>
+      <p class="hint">Move or drag to turn · Scroll to spin the wheel</p>
+      <h1>R1-Muse</h1>
+      <p class="sub">Install Muse on Rabbit R1 with CipherOS</p>
+      <div class="row mid"><button class="go" id="begin">Get Started →</button><button class="ghost" data-go="recovery">Before you start</button></div>
+      <p class="note" id="support"></p>
+    </div>
+  </section>
+
+  <section id="install" class="page">
+    <ol class="steps" id="steps"><li class="now"><b>1</b>Connect</li><li><b>2</b>Preflight</li><li><b>3</b>Install</li><li><b>4</b>Complete</li></ol>
+    <div class="stage" id="stage">
+      <div class="left">
+        <span class="pill wait" data-pill><i></i><span>Waiting for Rabbit R1</span></span>
+        <div class="slot" id="slot-install"></div>
       </div>
 
-      <div class="panel" id="panel-connect">
-        <h2>Connect your R1</h2>
-        <p>Put the R1 in fastboot and plug it in. The bootloader must already be unlocked.</p>
-        <button class="go" id="connect">Connect R1</button>
-        <button class="plain" id="demo">Try the demo, no device</button>
-        <p class="note" id="support"></p>
+      <div class="right-col">
+        <div class="panel" id="panel-connect">
+          <h2>Connect your R1</h2>
+          <p>Put the R1 in fastboot and plug it in with a USB-C data cable. The bootloader must already be unlocked.</p>
+          <ol class="how">
+            <li>Power the R1 off.</li>
+            <li>Hold the side button and turn the wheel until the boot menu shows.</li>
+            <li>Choose <b>Fastboot</b>.</li>
+          </ol>
+          <p class="note" id="connect-note"></p>
+          <div class="row"><span></span><button class="go" id="connect">Connect R1 →</button></div>
+        </div>
+
+        <div class="panel" id="panel-check" hidden>
+          <div class="head"><div><h2>Preflight Checks</h2><p>The R1, the CipherOS archive and your backup.</p></div><button class="ghost small" id="rerun">Re-run</button></div>
+          <ul class="checks" id="checks"></ul>
+          <label class="file" id="file-row">
+            <input type="file" id="archive" accept=".zip">
+            <b>Choose the CipherOS 6 archive</b>
+            <small>Download <a id="archive-link" target="_blank" rel="noopener"></a> from the CipherOS project first.</small>
+          </label>
+          <label class="tick"><input type="checkbox" id="backup"><span><b>Backup confirmed</b><small>I have a checked backup of this R1's own partitions.</small></span></label>
+          <label class="tick word"><span><b>Type INSTALL to continue</b><small>This erases everything on the R1 and replaces its system.</small></span><input type="text" id="word" autocomplete="off" spellcheck="false" placeholder="INSTALL"></label>
+          <div class="row"><button class="link" id="back">Back</button><button class="go" id="start" disabled>Start Installation ▷</button></div>
+        </div>
+
+        <div id="panel-run" class="stack" hidden>
+          <div class="panel">
+            <div class="head"><div><h2 id="run-title">Installing</h2><p>Rabbit R1 · CipherOS 6</p></div><div class="pct"><b id="pct">0%</b><small id="clock">0s elapsed</small></div></div>
+            <div class="bar"><i id="bar"></i></div>
+            <ul class="chips" id="chips"></ul>
+            <p class="warn"><b>Do not unplug your Rabbit R1</b> while its partitions are written.</p>
+            <button class="go" id="again" hidden>Reconnect R1</button>
+          </div>
+          <div class="panel logbox">
+            <div class="label">Activity log</div>
+            <pre class="tail" id="tail"></pre>
+          </div>
+        </div>
       </div>
 
-      <div class="panel" id="panel-check" hidden>
-        <h2>Checks</h2>
-        <ul class="checks" id="checks"></ul>
-        <label class="file">CipherOS 6 archive
-          <input type="file" id="archive" accept=".zip">
-          <small>Download <a id="archive-link" target="_blank" rel="noopener"></a> from the CipherOS project, then choose it here.</small>
-        </label>
-        <label class="tick"><input type="checkbox" id="backup"> I have a checked backup of this R1's own partitions.</label>
-        <label class="tick">Type INSTALL to erase the R1 and continue <input type="text" id="word" autocomplete="off" spellcheck="false"></label>
-        <p class="warn">This erases everything on the R1 and replaces its system.</p>
-        <div class="row"><button class="plain" id="back">Back</button><button class="go" id="start" disabled>Start</button></div>
-      </div>
-
-      <div class="panel" id="panel-run" hidden>
-        <h2 id="run-title">Installing</h2>
-        <div class="bar"><i id="bar"></i></div>
-        <ul class="chips" id="chips"></ul>
-        <p class="warn">Do not unplug the R1.</p>
-        <button class="go" id="again" hidden>Reconnect R1</button>
-        <pre class="tail" id="tail"></pre>
-      </div>
-
-      <div class="panel" id="panel-done" hidden>
-        <h2>CipherOS is installed</h2>
-        <p>The first start takes several minutes. When Android is up, finish its setup, turn on USB debugging, and run <code>scripts/install.sh</code> to add Muse.</p>
-        <button class="plain" id="restart">Install another R1</button>
+      <div id="panel-done" class="center" hidden>
+        <h1>CipherOS is on your R1</h1>
+        <p class="sub">The first start takes a few minutes.</p>
+        <ul class="tags"><li>✓ System written</li><li id="tag-keys">✓ Side button key map</li></ul>
+        <ol class="how wide">
+          <li>If the R1 shows <b>Can't load Android system</b>, choose <b>Factory data reset</b> with the wheel and the side button. It then starts normally.</li>
+          <li>Finish Android's setup and turn on USB debugging.</li>
+          <li>Run <code>scripts/install.sh</code> from the project to add Muse.</li>
+        </ol>
+        <div class="row mid"><button class="go" id="restart">Install Another Device</button><button class="ghost" data-go="logs">View Logs</button></div>
       </div>
     </div>
   </section>
 
-  <section id="logs" class="page">
-    <h2>Log <button class="plain" id="save">Save</button></h2>
-    <pre id="log"></pre>
+  <section id="recovery" class="page">
+    <div class="doc">
+      <h1>Before you start, and if it goes wrong</h1>
+      <div class="panel"><h2>Before you start</h2><ul>
+        <li>The install erases the R1. There is no way back to rabbitOS without a backup taken from the same unit.</li>
+        <li>Take that backup first. This page cannot take it or restore it.</li>
+        <li>The bootloader must be unlocked, and the R1 must be on slot A.</li>
+        <li>Use Chrome or Edge on a computer. The page talks to the R1 over USB and sends nothing anywhere else.</li>
+      </ul></div>
+      <div class="panel"><h2>If the install stops</h2><ul>
+        <li>Leave the R1 plugged in. Open Logs to see the last step that finished.</li>
+        <li>The R1 stays reachable in fastboot. Reload this page and run the install again from the start.</li>
+        <li>This page never writes the bootloader or the preloader.</li>
+      </ul></div>
+      <div class="panel"><h2>If the R1 will not start afterwards</h2><ul>
+        <li><b>Can't load Android system:</b> choose Factory data reset on that screen.</li>
+        <li><b>Stuck on the logo for over ten minutes:</b> hold the side button to power off, enter fastboot, and install again.</li>
+        <li><b>Back to rabbitOS:</b> restore your own backup with mtkclient.</li>
+      </ul></div>
+    </div>
   </section>
 
-  <section id="about" class="page">
-    <h2>Before you start</h2>
-    <ul class="plainlist">
-      <li>The install erases the R1. There is no undo without a backup of the same unit.</li>
-      <li>Take that backup first. This page cannot take it or restore it.</li>
-      <li>The bootloader must be unlocked, and the R1 must be on slot A.</li>
-      <li>Use Chrome or Edge on a computer. The page talks to the R1 over USB and sends nothing anywhere else.</li>
-    </ul>
+  <section id="logs" class="page">
+    <div class="doc">
+      <div class="head"><h1>Logs</h1><button class="ghost" id="save">Save log</button></div>
+      <pre class="panel" id="log"></pre>
+    </div>
+  </section>
+
+  <section id="settings" class="page">
+    <div class="doc">
+      <h1>Settings</h1>
+      <div class="panel">
+        <label class="switch"><span><b>Simulator</b><small>Walk through every screen without a device. Nothing is written.</small></span><input type="checkbox" id="demo-switch"><i></i></label>
+        <label class="switch"><span><b>Side button key map</b><small>Changes the system image so holding the side button talks to Muse.</small></span><input type="checkbox" id="patch-switch" checked><i></i></label>
+      </div>
+      <div class="panel"><h2>Archive</h2><p class="mono" id="archive-facts"></p></div>
+    </div>
   </section>
 </main>
+<div class="toast" id="toast" hidden><i></i><span></span></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

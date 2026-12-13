@@ -8,14 +8,15 @@
   },
   "require": { "product": "k65v1_64_bsp", "unlocked": "yes", "current-slot": "a" },
   "steps": [
-    { "op": "mode", "userspace": "yes", "say": "Restarting into fastbootd" },
+    { "op": "mode", "userspace": "yes", "say": "Restarting into fastbootd", "chip": "fastbootd" },
     { "op": "check", "var": "current-slot", "is": "a" },
-    { "op": "wipe-super", "file": "super_empty.img", "say": "Rebuilding the partition table" },
-    { "op": "flash", "partition": "system_a", "file": "system.img", "logical": true },
+    { "op": "wipe-super", "file": "super_empty.img", "say": "Rebuilding the partition table", "chip": "partition table" },
+    { "op": "flash", "partition": "system_a", "file": "system.img", "logical": true,
+      "patch": { "offset": 1306045236, "from": "key 116   POWER\n", "to": "key 116 PAIRING\n" } },
     { "op": "flash", "partition": "system_ext_a", "file": "system_ext.img", "logical": true },
     { "op": "flash", "partition": "product_a", "file": "product.img", "logical": true },
     { "op": "flash", "partition": "vendor_a", "file": "vendor.img", "logical": true },
-    { "op": "mode", "userspace": "no", "say": "Restarting into the bootloader" },
+    { "op": "mode", "userspace": "no", "say": "Restarting into the bootloader", "chip": "bootloader" },
     { "op": "check", "var": "current-slot", "is": "a" },
     { "op": "flash", "partition": "boot_a", "file": "boot.img" },
     { "op": "flash", "partition": "md1img_a", "file": "md1img.img" },
@@ -23,6 +24,6 @@
     { "op": "flash", "partition": "vbmeta_system_a", "file": "vbmeta_system.img" },
     { "op": "erase", "partition": "userdata" },
     { "op": "erase", "partition": "metadata" },
-    { "op": "reboot", "say": "Starting CipherOS" }
+    { "op": "reboot", "say": "Starting CipherOS", "chip": "restart" }
   ]
 }
