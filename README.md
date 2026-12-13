@@ -4,6 +4,19 @@ An unofficial Android app that runs Muse on a Rabbit R1. It replaces the home sc
 
 Not affiliated with Meta or Rabbit.
 
+## New in 1.6
+
+| Feature | Description |
+|---|---|
+| Sound modes | The Sound setting has three states: **All** replies spoken, **Own only** (replies to what was asked on the R1) and **Silent**. Contributed by [stu-kawasaki](https://github.com/stu-kawasaki). |
+| Rotation | A setting turns the upside-down tumble on or off. Contributed by [Aleloca](https://github.com/Aleloca). |
+| Without Muse's voice | A setting chooses what happens to a message Muse sends without a voice: the R1 speaks it or stays quiet. Contributed by [Aleloca](https://github.com/Aleloca). |
+| Sleep | With the screen off the R1 sleeps and keeps its link to Muse. Contributed by [Aleloca](https://github.com/Aleloca). |
+| Italian | Italian as a display and spoken language, under **Display language**. Contributed by [dotwizzy](https://github.com/dotwizzy). |
+| Avatar | The avatar clips play from memory, without freezes. Contributed by [dotwizzy](https://github.com/dotwizzy). |
+| Linux guide | [Backup, unlock and fastboot on Linux](docs/install-android-linux.md). Contributed by [dotwizzy](https://github.com/dotwizzy). |
+| Activity labels | Muse's filler labels, such as "Companion task", are no longer shown while it works. |
+
 ## New in 1.5
 
 | Feature | Description |

@@ -1,6 +1,6 @@
 # R1 model
 
-`r1.bin` and `r1.json` hold the 3D shape the installer page draws. They are a conversion of
+`r1.mesh` and `r1.json` hold the 3D shape the installer page draws. They are a conversion of
 "Rabbit R1 - AI Device Reference design" by Nawaz (Printables model 725466), published under a
 Creative Commons public domain licence. That model was recreated from "Rabbit r1" by miracle3d on Sketchfab.
 

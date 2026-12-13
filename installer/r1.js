@@ -51,7 +51,7 @@ export function createR1() {
 
   /** Reads the parts file and puts each part in place. The wheel and the camera get their own turning centres. */
   async function load() {
-    const [head, data] = await Promise.all([fetch('model/r1.json').then(r => r.json()), fetch('model/r1.bin').then(r => r.arrayBuffer())]);
+    const [head, data] = await Promise.all([fetch('model/r1.json').then(r => r.json()), fetch('model/r1.mesh').then(r => r.arrayBuffer())]);
     const scale = WIDTH / head.size[0], mid = head.size.map(v => v / 2);
     const place = (x, y, z) => [(x - mid[0]) * scale, -(z - mid[2]) * scale, (y - mid[1]) * scale]; // the file has depth on y and height on z, downward
     const centre = part => place(...part.min.map((v, i) => (v + part.max[i]) / 2));
