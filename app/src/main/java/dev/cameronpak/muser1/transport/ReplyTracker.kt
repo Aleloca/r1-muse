@@ -158,7 +158,8 @@ internal class ReplyTracker(
         lastSeq = maxOf(seq, lastSeq)
         if (json.optString("event") == "agent.status") json.optJSONObject("payload")?.optString("activity_code")?.takeIf { it.isNotBlank() }?.let(onActivity)
         if (json.optString("event") == "agent.status") json.optJSONObject("payload")?.let { p ->
-            val doing = clean(p.optString("activity_detail")).ifBlank { clean(p.optString("activity_text")) }
+            // Muse's filler labels ("Companion task", "<name> is working") say nothing the avatar does not already show.
+            val doing = clean(p.optString("activity_detail")).ifBlank { clean(p.optString("activity_text")) }.let { if (FILLER.matches(it)) "" else it }
             onExtra("status", JSONObject().put("text", if (p.optString("activity_code") == "working") doing else ""))
         }
         if (json.optString("event") == "message.assistant" || json.optString("event") == "delta.message_done") json.optJSONObject("payload")?.let { cards(it) }
@@ -259,3 +260,6 @@ internal fun userTranscript(history: JSONObject, messageId: String): String? {
 private fun transcriptionText(payload: JSONObject): String? =
     (payload.opt("display_text") as? String)?.substringBefore("\n[file:")?.trim()
         ?.takeIf { it.isNotBlank() && it != "[Voice note]" }
+
+/** Activity labels that carry no information and are not shown. */
+private val FILLER = Regex("(?i)^\\s*(companion task|working|.*\\bis working)\\W*$")
