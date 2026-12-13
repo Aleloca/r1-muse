@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>R1-Muse: install Muse on Rabbit R1</title>
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
 <header class="bar-top">
@@ -30,20 +31,6 @@
 <main>
   <!-- The drawn R1. One copy, moved between the Home and Install pages. -->
   <div class="scene" id="scene">
-    <div class="r1 idle" id="r1" aria-hidden="true">
-      <div class="depth" id="depth"></div>
-      <div class="face">
-        <div class="screen">
-          <div class="top"><span id="s-left">R1</span><span id="s-right">USB-C</span></div>
-          <div class="ring" id="ring"><span id="s-big">↑</span></div>
-          <div class="word" id="s-word">Waiting for link</div>
-          <div class="foot" id="s-foot">STANDBY</div>
-        </div>
-        <div class="eye"><i></i></div>
-        <div class="wheel" id="wheel"><i></i></div>
-        <div class="ptt"></div>
-      </div>
-    </div>
     <div class="floor"></div>
   </div>
 
@@ -51,7 +38,7 @@
     <div class="center">
       <span class="pill wait" data-pill><i></i><span>Waiting for Rabbit R1</span></span>
       <div class="slot" id="slot-home"></div>
-      <p class="hint">Move or drag to turn · Scroll to spin the wheel</p>
+      <p class="hint">Drag to turn · Scroll to spin the wheel · Click the camera or the side button</p>
       <h1>R1-Muse</h1>
       <p class="sub">Install Muse on Rabbit R1 with CipherOS</p>
       <div class="row mid"><button class="go" id="begin">Get Started →</button><button class="ghost" data-go="recovery">Before you start</button></div>

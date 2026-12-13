@@ -1,5 +1,6 @@
 import { Fastboot } from './fastboot.js';
 import { entries, sha256 } from './files.js';
+import { createR1 } from './r1.js';
 
 const $ = id => document.getElementById(id);
 const recipe = await (await fetch('recipe.json')).json();
@@ -28,37 +29,12 @@ function pill(kind, text, top = text) {
   $('pill').className = 'pill ' + kind; $('pill').lastElementChild.textContent = top;
 }
 
-// The drawn R1 mirrors what the real one is doing.
+// The 3D R1 mirrors what the real one is doing.
+let r1 = null;
+try { r1 = createR1(); $('scene').prepend(r1.canvas); } catch (error) { console.warn('No 3D view:', error); }
 function face({ left, right = '', big, word, foot, percent = null, look = '' }) {
-  $('s-left').textContent = left; $('s-right').textContent = right; $('s-big').textContent = big;
-  $('s-word').textContent = word; $('s-foot').textContent = foot;
-  $('ring').style.setProperty('--p', percent ?? 0);
-  $('ring').className = 'ring ' + (look === 'ok' ? 'ok' : look === 'dash' ? 'dash' : '');
-  $('r1').classList.toggle('busy', look === 'busy');
-  $('r1').classList.toggle('done', look === 'ok');
-}
-
-// Thickness: a stack of layers behind the front face.
-for (let i = 1; i <= 16; i++) $('depth').append(Object.assign(document.createElement('i'), { style: `transform: translateZ(${-i * 1.5}px)` }));
-
-// Turning: follows the pointer over the R1, or a drag. Left alone, it sways.
-const turn = { x: 6, y: -18, drag: null, rest: null };
-function aim(x, y) {
-  turn.x = Math.max(-28, Math.min(28, x)); turn.y = Math.max(-50, Math.min(50, y));
-  $('r1').classList.remove('idle');
-  $('r1').style.setProperty('--rx', turn.x + 'deg'); $('r1').style.setProperty('--ry', turn.y + 'deg');
-  clearTimeout(turn.rest); turn.rest = setTimeout(() => { if (!turn.drag) $('r1').classList.add('idle'); }, 4000);
-}
-for (const slot of document.querySelectorAll('.slot')) {
-  slot.onpointerdown = event => { turn.drag = { x: event.clientX, y: event.clientY, rx: turn.x, ry: turn.y }; slot.setPointerCapture(event.pointerId); };
-  slot.onpointerup = slot.onpointercancel = () => { turn.drag = null; };
-  slot.onpointermove = event => {
-    if (turn.drag) return aim(turn.drag.rx - (event.clientY - turn.drag.y) * .4, turn.drag.ry + (event.clientX - turn.drag.x) * .5);
-    const box = slot.getBoundingClientRect();
-    aim(-((event.clientY - box.top) / box.height - .5) * 26, ((event.clientX - box.left) / box.width - .5) * 50);
-  };
-  let spin = 0;
-  slot.addEventListener('wheel', event => { event.preventDefault(); spin = (spin + event.deltaY * .2) % 12; $('wheel').style.setProperty('--spin', spin + 'px'); }, { passive: false });
+  r1?.show({ left, right, big, word, foot, percent: percent ?? 0, look });
+  $('scene').classList.toggle('done', look === 'ok');
 }
 
 function page(name) {
