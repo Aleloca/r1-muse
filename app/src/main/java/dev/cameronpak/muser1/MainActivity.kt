@@ -1836,7 +1836,7 @@ class MainActivity : MuseActivity() {
         pairingWindow?.cancel()
         pairing?.close()
         pairing = PairingServer(this, store.identity, store::sdkToken, { credentials ->
-            try { store.save(credentials); runOnUiThread { repairPairingRequested=false;disconnect();connect() }; true } catch (_: Exception) { false }
+            try { store.save(credentials); runOnUiThread { repairPairingRequested=false;screen.clearNotice();disconnect();connect() }; true } catch (_: Exception) { false }
         }, { value -> runOnUiThread { updateStatus(value.replace('_', ' ').uppercase()) } })
         if (pairing!!.start()) {
             pairingRequested = false
@@ -1952,7 +1952,7 @@ class MainActivity : MuseActivity() {
             .also { it[0] = ((it[0].toInt() or 2) and 0xfe).toByte() }.joinToString(":") { "%02x".format(it.toInt() and 255) })
         val server = PairingServer(this, identity, store::sdkToken, { credentials ->
             if (fresh) { android.util.Log.i("Gadget", "fresh test: the phone handed over a token pair (not stored)"); false }
-            else try { store.save(credentials); runOnUiThread { repairPairingRequested = false; disconnect(); connect() }; true } catch (_: Exception) { false }
+            else try { store.save(credentials); runOnUiThread { repairPairingRequested = false; screen.clearNotice(); disconnect(); connect() }; true } catch (_: Exception) { false }
         }, { value -> android.util.Log.i("Gadget", "setup: $value"); runOnUiThread {
             stayAwake()
             if (value == "confirm_required") {
