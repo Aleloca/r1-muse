@@ -140,6 +140,7 @@ internal object ItalianText {
         "Rounded" to "Arrotondato", "Square" to "Quadrato", "Full height" to "Tutta altezza", "Large" to "Grande", "Medium" to "Media",
         "Whole avatar" to "Avatar intero", "Screen timeout" to "Spegnimento schermo",
         "Music controls" to "Controlli musica", "Side button" to "Tasto laterale", "Muse's own voice" to "Voce di Muse",
+        "Rotation" to "Rotazione", "Without Muse's voice" to "Senza la voce di Muse", "System voice" to "Voce di sistema", "Text only" to "Solo testo",
         "Ignored from Muse" to "Ignorati da Muse",
         "Nothing so far. Commands and events Muse sends that this app does not handle are counted here." to
             "Per ora niente. Qui conto i comandi e gli eventi di Muse che l'app non gestisce.",

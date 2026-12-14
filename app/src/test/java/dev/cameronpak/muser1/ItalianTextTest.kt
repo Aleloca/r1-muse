@@ -62,6 +62,13 @@ class ItalianTextTest {
         assertEquals(9, later.hour); assertEquals("tomorrow", later.day)
         assertEquals("help", ReminderCommand.parse("Ricordami il 3 marzo alle 9 del dentista", now = now)!!.kind)
     }
+    /** Rows added to Settings after the Italian list was written, with every value they can show. */
+    @Test fun laterSettingsHaveItalian() {
+        val shown = listOf("Rotation", "Without Muse's voice", VoiceFallback.label(true), VoiceFallback.label(false)) + Tumble.entries.map { it.label }
+        assertEquals(emptyList<String>(), shown.filterNot(ItalianText::has))
+        assertEquals("Rotazione", ItalianText.of("Rotation"))
+        assertEquals("Solo testo", ItalianText.of(VoiceFallback.label(false)))
+    }
     @Test fun waitingPhrasesInItalian() {
         assertEquals(WaitingTopic.WEATHER, ReplyWaiting.topic("Che tempo fa oggi?"))
         assertEquals("Ci penso…", ReplyWaiting.phrase(WaitingTopic.THINKING, "it", 0))
