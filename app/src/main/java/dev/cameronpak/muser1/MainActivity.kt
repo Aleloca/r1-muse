@@ -1188,6 +1188,17 @@ class MainActivity : MuseActivity() {
     private var connectedAt = 0L
     private var lastOwnTurnAt = 0L
     private val LONG_ANSWER = 260 // characters; past this the answer opens as a bubble to read
+    private val callRecord = CallRecord()
+    /** On a live call made from this device, or within [tailMs] of its end, when the last words are still arriving. */
+    private fun ownCall(tailMs: Long) = inCall || (callEndedAt != 0L && android.os.SystemClock.elapsedRealtime() - callEndedAt < tailMs)
+    /** What the owner said on a call, as Muse heard it: the other half of the call's written record. */
+    private fun receiveCallUser(id: String, text: String) {
+        // A line already shown before the app was restarted comes back if Muse replays the chat.
+        if (!callRecord.knows(id) && !firstTime("said-$id")) return
+        callRecord.said(id, text, android.os.SystemClock.elapsedRealtime(), history, activeTurn)
+        historyStore.save(history)
+        renderConversation()
+    }
     private fun receiveOutside(id: String, text: String, answersNothing: Boolean, afterWake: Boolean = false) {
         // Muse often answers "one sec", which ends the turn, then sends the real answer half a minute later as a
         // message of its own. Soon after a question asked here, that is news for the owner too: show and speak it.
@@ -1214,9 +1225,10 @@ class MainActivity : MuseActivity() {
             return
         }
         stayAwake()
-        val turn = ConversationTurn()
+        // On a call made here, Muse's answer goes under what the owner has just said rather than in a turn of its own.
+        val turn = (if (ownCall(15_000)) callRecord.turnForAnswer(android.os.SystemClock.elapsedRealtime()) else null) ?: ConversationTurn().also { history.add(it) }
         turn.replies[id] = text
-        history.add(turn); historyStore.save(history)
+        historyStore.save(history)
         if (unprompted) { if (answersNothing) screen.nextTag = "NEW FROM MUSE"; screen.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
         renderConversation()
         if (unprompted && simpleMode && text.length > LONG_ANSWER) screen.post { screen.openAnswer() }
@@ -2068,6 +2080,7 @@ class MainActivity : MuseActivity() {
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> { screen.flashPill("The microphone is not allowed"); return }
         }
         speech.stop(); stayAwake()
+        callRecord.begin()
         screen.flashPill("Calling Muse…", 30_000)
         callJob = scope.launch {
             val reason = withContext(Dispatchers.IO) {
@@ -2118,6 +2131,7 @@ class MainActivity : MuseActivity() {
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> { screen.flashPill("The microphone is not allowed"); return }
         }
         speech.stop(); stayAwake()
+        callRecord.begin()
         // The call's own screen: the picture, a line that says what is happening until the picture arrives, and
         // one plain button to hang up. A tap elsewhere does nothing, so a stray touch cannot end the call.
         fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
@@ -2307,6 +2321,8 @@ class MainActivity : MuseActivity() {
                 if (!localTranscript) receiveTranscript(text)
             } }, ::recordConnectionDiagnostic, refreshDeviceId=store.identity.nodeId,
             onOutside = { id, text, unprompted -> runOnUiThread { if (connection === current) receiveOutside(id, text, unprompted) } },
+            onCallUser = { id, text -> runOnUiThread { if (connection === current) receiveCallUser(id, text) } },
+            onCall = { ownCall(5_000) },
             onActivity = { code -> runOnUiThread { if (connection === current) museActivity(code) } },
             onImages = { id, paths -> runOnUiThread { if (connection === current) receiveImages(id, paths) } },
             onShowImage = { requestId, path, durationMs -> runOnUiThread { if (connection === current) showMuseImage(current, requestId, path, durationMs) } },

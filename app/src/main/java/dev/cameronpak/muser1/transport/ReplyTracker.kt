@@ -14,6 +14,31 @@ internal class ReplyTracker(
      * `unprompted` is true when it answers nothing at all.
      */
     var onOutside: (id: String, text: String, unprompted: Boolean) -> Unit = { _, _, _ -> }
+    /**
+     * Local addition: something the owner said on a live call. Muse transcribes it and sends it as a
+     * message.user event, as it sends its own answers as messages. Without this only Muse's half of a call
+     * reached the conversation. Called again for the same id if the transcript is corrected.
+     */
+    var onCallUser: (id: String, text: String) -> Unit = { _, _ -> }
+    /**
+     * Whether the gadget is on a live call of its own, or was a moment ago. Set by whoever runs the call: the
+     * chat's own start_call and end_call marks also come for calls made on a phone, and again when the chat is
+     * replayed, so they are not used.
+     */
+    var onCall: () -> Boolean = { false }
+    private val ownIds = LinkedHashSet<String>()
+    private val callLines = object : LinkedHashMap<String, String>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 64
+    }
+    private fun callLine(payload: JSONObject) {
+        if (!onCall()) return
+        // A voice note of the gadget's own is on its way and its id is not known yet: it has its own path.
+        if (active && !acked) return
+        val id = payload.optString("message_id").ifBlank { payload.optString("id") }
+        if (id.isBlank() || id in ownIds || payload.opt("display_text_ready") == false) return
+        val text = transcriptionText(payload) ?: return
+        if (callLines.put(id, text) != text) onCallUser(id, text)
+    }
     var log: (String) -> Unit = {}
     /** Local addition: pictures Muse puts in the chat (a `delta.presentation` of kind `image_options`): file paths on the Muse's machine. */
     var onImages: (id: String, paths: List<String>) -> Unit = { _, _ -> }
@@ -138,6 +163,7 @@ internal class ReplyTracker(
         val json = JSONObject(text)
         val payload = json.optJSONObject("result") ?: json
         userMessageId = payload.optString("message_id").takeIf { it.isNotBlank() }
+        userMessageId?.let { ownIds.add(it); if (ownIds.size > 32) ownIds.remove(ownIds.first()) }
         listOf("message_id", "reply_to_message_id").map { payload.optString(it) }.filter { it.isNotBlank() }.forEach(userIds::add)
         if (userIds.isEmpty()) throw ProtocolException("missing turn acknowledgement")
         acked = true
@@ -164,6 +190,7 @@ internal class ReplyTracker(
         }
         if (json.optString("event") == "message.assistant" || json.optString("event") == "delta.message_done") json.optJSONObject("payload")?.let { cards(it) }
         Unhandled.event(json.optString("event"))
+        if (json.optString("event") == "message.user") json.optJSONObject("payload")?.let { callLine(it) }
         // Local diagnostic: the shape of each event (names, lengths, id tails), never its content.
         json.optJSONObject("payload").let { p ->
             log("ev " + json.optString("event") + " seq=$seq id=" + (p?.optString("message_id")?.ifBlank { p.optString("id") }?.takeLast(6) ?: "") +

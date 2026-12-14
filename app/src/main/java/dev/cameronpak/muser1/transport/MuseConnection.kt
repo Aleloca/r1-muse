@@ -52,6 +52,8 @@ class MuseConnection(
     private val onDiagnostic: (String) -> Unit = {},
     private val refreshDeviceId: String,
     private val onOutside: (id: String, text: String, unprompted: Boolean) -> Unit = { _, _, _ -> },
+    private val onCallUser: (id: String, text: String) -> Unit = { _, _ -> },
+    private val onCall: () -> Boolean = { false },
     private val onOptions: (messageId: String, widgetId: String, labels: List<String>) -> Unit = { _, _, _ -> },
     private val onActivity: (String) -> Unit = {},
     private val onImages: (id: String, paths: List<String>) -> Unit = { _, _ -> },
@@ -259,7 +261,7 @@ class MuseConnection(
     private var noise: NoiseCipherPair? = null
     private var subscription = 0L
     private var closed = false
-    private val replies = ReplyTracker(onUserTranscript, onReply).also { it.onOutside = onOutside; it.onOptions = onOptions; it.onActivity = onActivity; it.onImages = onImages; it.onExtra = onExtra; it.log = { line -> note(line) } }
+    private val replies = ReplyTracker(onUserTranscript, onReply).also { it.onOutside = onOutside; it.onCallUser = onCallUser; it.onCall = onCall;it.onOptions = onOptions; it.onActivity = onActivity; it.onImages = onImages; it.onExtra = onExtra; it.log = { line -> note(line) } }
     private var transcriptAfterSeq = 0L
 
     private class Vm(val token: String, val id: String)
