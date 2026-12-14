@@ -43,18 +43,19 @@ internal class MuseScreen(
     /** Pauses the avatar clip while nothing can be seen, and starts it again. */
     fun restVideo(resting: Boolean) { avatarVideo.resting = resting }
     fun shapeVideo() {
-        avatarVideo.radius = if (simple && paleBackdrop) context.getSharedPreferences("gadget_ui", Context.MODE_PRIVATE).getInt("avatar_shape", 50).coerceIn(0, 50) / 100f else .24f
+        avatarVideo.radius = if (simple && paleBackdrop) context.getSharedPreferences("gadget_ui", Context.MODE_PRIVATE).getInt("avatar_shape", 50).coerceIn(0, 50) / 100f else if (inCorner) .5f else .24f
         avatarVideo.cut = if (simple && paleBackdrop) cut else 0f
-        avatarVideo.clipToOutline = !simple || paleBackdrop
+        avatarVideo.clipToOutline = !simple || paleBackdrop || inCorner
         requestLayout()
     }
     /** Local addition: the conversation page as bubbles, edge to edge. */
     private fun styleConversation() {
         if (!simple) return
-        message.gravity = Gravity.CENTER_HORIZONTAL
-        message.setPadding(dp(20), dp(54), dp(20), dp(15))
+        message.gravity = Gravity.START
+        // The first message starts under the Muse in the corner, so nothing is hidden with the page at its top.
+        message.setPadding(dp(20), maxOf(dp(54), ChatLayout.avatar(resources.displayMetrics.widthPixels, dp(16)).side + dp(26)), dp(20), dp(15))
         message.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        scroll.setPadding(dp(8), 0, dp(8), (min(resources.displayMetrics.widthPixels * .32f, resources.displayMetrics.heightPixels * .25f)).toInt() + dp(4))
+        scroll.setPadding(dp(8), 0, dp(8), dp(12))
     }
     // The conversation opens by itself when words arrive and gives the screen back to the Muse afterwards.
     // A full-screen page laid over everything (the music card, the Bluetooth page).
@@ -160,12 +161,13 @@ internal class MuseScreen(
         holdChat(if (working) 7000 else 22000)
     }
     private fun chatAvatar() {
-        val show = page != -1 || atBottom()
+        val show = true // the Muse now sits in the corner and no longer has to make room for the text
         if (show == avatarShown) return
         avatarShown = show
         for (view in listOf<View>(avatar, avatarVideo)) { view.animate().cancel(); view.animate().alpha(if (show) 1f else 0f).setDuration(160).start() }
     }
     private var avatarShown = true
+    private var inCorner = false
     private var lastPet = 0L
     private var touchStartY = 0f
     private var touchSwipe = false
@@ -1131,7 +1133,7 @@ internal class MuseScreen(
     }
 
     /** Local addition: marks one message so the conversation page can draw a bubble behind it. */
-    private class Bubble(val fill: Int, val snug: Boolean = false)
+    private class Bubble(val fill: Int, val indent: Int = 0, val full: Boolean = false) { var wide = 0f; var measured: android.text.Layout? = null }
     private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     val message = object : TextView(context) {
         override fun onDraw(canvas: Canvas) {
@@ -1143,10 +1145,14 @@ internal class MuseScreen(
                 for (bubble in words.getSpans(0, words.length, Bubble::class.java)) {
                     val first = lines.getLineForOffset(words.getSpanStart(bubble)); val last = lines.getLineForOffset(words.getSpanEnd(bubble))
                     bubblePaint.color = bubble.fill
-                    // The owner's words sit in a pill only as wide as they are; Muse's bubble spans the screen.
-                    var wide = width.toFloat()
-                    if (bubble.snug) { var most = 0f; for (line in first..last) most = maxOf(most, lines.getLineWidth(line)); wide = minOf(width.toFloat(), most + dp(52)) }
-                    canvas.drawRoundRect((width - wide) / 2f, paddingTop + lines.getLineTop(first) - pad, (width + wide) / 2f,
+                    // A bubble is as wide as its widest line: the owner's ends at the right edge, Muse's starts at the left.
+                    if (bubble.measured !== lines) {
+                        bubble.measured = lines; bubble.wide = 0f
+                        for (line in first..last) bubble.wide = maxOf(bubble.wide, lines.getLineMax(line))
+                    }
+                    val from = if (bubble.full) 0f else bubble.indent.toFloat()
+                    val to = if (bubble.full || bubble.indent > 0) width.toFloat() else minOf(width.toFloat(), bubble.wide + paddingLeft + paddingRight)
+                    canvas.drawRoundRect(from, paddingTop + lines.getLineTop(first) - pad, to,
                         paddingTop + lines.getLineBottom(last) - lineSpacingExtra + pad, round, round, bubblePaint)
                 }
             }
@@ -1226,6 +1232,8 @@ internal class MuseScreen(
         var pressStarted = false
         val startPress = Runnable { pressStarted = true; onPress() }
         avatar.setOnTouchListener { view, event ->
+            // In its corner over the conversation the Muse lets touches through, so the words under it still scroll and open links.
+            if (simple && readerOpen) return@setOnTouchListener false
             if (simple) {
                 // A tap or a stroke pets. A swipe up from the lower half is for the controls, so it must not.
                 val y = view.top + event.y
@@ -1260,9 +1268,11 @@ internal class MuseScreen(
         avatar.setOnClickListener { onAvatarTap() }
         // Local change: no grey focus box behind the avatar after wheel or key input.
         avatar.defaultFocusHighlightEnabled = false
+        avatar.outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(view: View, outline: android.graphics.Outline) = outline.setOval(0, 0, view.width, view.height) }
         // Needed so invalidate() redraws this group for the sparkles and the listening badge.
         setWillNotDraw(false)
         defaultFocusHighlightEnabled = false
+        addView(scroll) // under the Muse, which floats over the conversation in its corner
         addView(avatar)
         avatarVideo.onPlaying = { playing -> avatar.videoPlaying = playing }
         avatarVideo.onBackdrop = { pale ->
@@ -1273,7 +1283,6 @@ internal class MuseScreen(
             }
         }
         addView(avatarVideo)
-        addView(scroll)
         addView(status)
         addView(hint)
         addView(captionLabel)
@@ -1323,7 +1332,8 @@ internal class MuseScreen(
         voiceIndicator = null
         updatingTranscript = true
         message.contentDescription = null
-        message.text = UiText.translate(context, value)
+        // A notice is not a message: it stays centred, as before the bubbles moved to the sides.
+        message.text = android.text.SpannableString(UiText.translate(context, value)).apply { setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
         if (simple) captionNote(UiText.translate(context, value).substringBefore("\n\n"))
         showConversationArea()
         followingLatest = false
@@ -1453,9 +1463,23 @@ internal class MuseScreen(
                     transcript.append(if (index < pictures.lastIndex || body.isNotBlank()) "\uFFFC\n" else "\uFFFC")
                     transcript.setSpan(android.text.style.ImageSpan(context, grid), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
-                transcript.append(body.trimEnd())
+                val wordsAt = transcript.length
+                val said = body.trimEnd()
+                transcript.append(said)
+                // An empty line between paragraphs is drawn at under half its height, so one message reads as one bubble.
+                for (gap in ChatLayout.paragraphGaps(said)) transcript.setSpan(RelativeSizeSpan(.45f), wordsAt + gap, wordsAt + gap + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 val own = color == muted
-                if (!bare) transcript.setSpan(Bubble(if (dark) Color.rgb(26, 26, 31) else if (own) ownFill else museFill, own), start, transcript.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                var indent = 0
+                if (own && !dark) {
+                    // The owner's words keep to the right: measured first, then pushed over by what is left of the line.
+                    val avail = (message.width.takeIf { it > 0 } ?: (resources.displayMetrics.widthPixels - dp(16))) - message.paddingLeft - message.paddingRight
+                    val trial = android.text.StaticLayout.Builder.obtain(transcript, start, transcript.length, message.paint, ChatLayout.ownMost(avail))
+                        .setBreakStrategy(message.breakStrategy).setHyphenationFrequency(message.hyphenationFrequency).setIncludePad(false).build()
+                    var widest = dp(24).toFloat(); for (line in 0 until trial.lineCount) widest = maxOf(widest, trial.getLineWidth(line))
+                    indent = ChatLayout.ownIndent(avail, widest)
+                    if (indent > 0) transcript.setSpan(android.text.style.LeadingMarginSpan.Standard(indent), start, transcript.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                if (!bare) transcript.setSpan(Bubble(if (dark) Color.rgb(26, 26, 31) else if (own) ownFill else museFill, indent, full = dark), start, transcript.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 transcript.setSpan(ForegroundColorSpan(if (dark) Color.rgb(238, 238, 244) else if (own) ownInk else museInk), start, transcript.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 return
             }
@@ -1479,7 +1503,8 @@ internal class MuseScreen(
                 // Result cards and browser entries are their own dark cards under the message, as on the Charm.
                 val words = turn.replies.filterKeys { !it.startsWith("card-") && !it.startsWith("browser-") }.values.joinToString("\n\n")
                 val before = transcript.length
-                if (!(active && indicator == Phase.LISTENING) && (words.isNotBlank() || active || turn.replies.isEmpty())) section("Muse", formatMuseAnswer(words.ifBlank { "…" }), orange)
+                if (!(active && indicator == Phase.LISTENING) && (words.isNotBlank() || active || turn.replies.isEmpty()))
+                    ChatLayout.messages(turn.replies).ifEmpty { listOf("…") }.forEach { section("Muse", formatMuseAnswer(it), orange) } // a bubble per message
                 if (index == history.lastIndex && words.isNotBlank()) {
                     // Words that have only just arrived are faint for a moment, then firm up.
                     val fresh = if (words.length > freshText.length && words.startsWith(freshText) && freshText.isNotEmpty()) words.length - freshText.length else 0
@@ -1633,7 +1658,7 @@ internal class MuseScreen(
             Phase.QUIET -> "Muse. Hold to talk, then release to send. Tap for device controls."
         })
         if (phase != Phase.QUIET) {
-            if (!conversation && message.text.isBlank()) message.text = UiText.translate(context, "Speak, then release the side button.")
+            if (!conversation && message.text.isBlank()) message.text = android.text.SpannableString(UiText.translate(context, "Speak, then release the side button.")).apply { setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
             showConversationArea()
         }
     }
@@ -1694,7 +1719,8 @@ internal class MuseScreen(
         if (!simple) {
             val large = min(w * .88f, h * .68f)
             val idleTop = (h - large) / 2 - h * .025f
-            return intArrayOf((large + (small - large) * compact).toInt(), (idleTop + (activeTop - idleTop) * compact).toInt())
+            val size = (large + (small - large) * compact).toInt()
+            return intArrayOf(size, (idleTop + (activeTop - idleTop) * compact).toInt(), (w.toInt() - size) / 2)
         }
         // Standby: the square clip fills the screen's height, top to bottom; its empty sides run off the edges.
         // The working clip is a wide scene (Muse at a laptop), so it is shown whole instead of cropped at the sides.
@@ -1706,9 +1732,10 @@ internal class MuseScreen(
         val downTop = h - down - dp(2)
         val base = full + (down - full) * push
         val baseTop = fullTop + (downTop - fullTop) * push
-        // The conversation, as on the Charm: bubbles above, the Muse small at the bottom centre.
-        val chatTop = h - small - dp(6)
-        return intArrayOf((base + (small - base) * compact).toInt(), (baseTop + (chatTop - baseTop) * compact).toInt())
+        // The conversation: the Muse small in the top right corner, over the bubbles.
+        val chat = ChatLayout.avatar(w.toInt(), dp(16))
+        val side = base + (chat.side - base) * compact
+        return intArrayOf(side.toInt(), (baseTop + (chat.top - baseTop) * compact).toInt(), ((w - side) / 2 + (chat.left - (w - side) / 2) * compact).toInt())
     }
     /** Side of the clip's square. A cutout has to fit the screen's width to read as a shape, so it is held inside it. */
     private fun videoSide(size: Int, screenWidth: Int): Int = when {
@@ -1751,10 +1778,14 @@ internal class MuseScreen(
         val size = box[0]
         val avatarTop = box[1]
         avatar.compact = compact
-        avatar.layout((width - size) / 2, avatarTop, (width + size) / 2, avatarTop + size)
+        // In its corner over the conversation the Muse is a circle, so no dark square covers the words.
+        (simple && compact > .5f).let { if (it != inCorner) { inCorner = it; shapeVideo(); avatar.clipToOutline = it; avatar.isClickable = !it; avatarVideo.invalidateOutline() } }
+        val avatarLeft = box[2]
+        avatar.layout(avatarLeft, avatarTop, avatarLeft + size, avatarTop + size)
         val video = videoSide(size, width)
         val videoTop = avatarTop + (size - video) / 2
-        avatarVideo.layout((width - video) / 2, videoTop, (width + video) / 2, videoTop + video)
+        val videoLeft = avatarLeft + (size - video) / 2
+        avatarVideo.layout(videoLeft, videoTop, videoLeft + video, videoTop + video)
         val contentTop = conversationTop(w, h)
         if (simple && !readerOpen) status.layout(dp(26), height - dp(34), width - dp(26), height - dp(12))
         else status.layout(dp(26), contentTop - dp(24), width - dp(26), contentTop)
@@ -1771,7 +1802,7 @@ internal class MuseScreen(
         optionsBox.layout(0, height - optionsBox.measuredHeight, width, height)
         scroll.layout(0, contentTop, width, height - dp(8))
         hint.layout(dp(10), height - dp(53), width - dp(10), height - dp(17))
-        clearHistory.layout(width - dp(62), dp(14), width - dp(14), dp(62))
+        clearHistory.layout(dp(14), dp(14), dp(62), dp(62)) // top left: the Muse has the right corner
         latest.layout((width - dp(48)) / 2, height - dp(68), (width + dp(48)) / 2, height - dp(20))
         volume.layout(0, 0, width, height)
         updateLatestButton()
@@ -1856,7 +1887,7 @@ internal class MuseScreen(
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
         val drawn = super.drawChild(canvas, child, drawingTime)
-        if (child === scroll && latest.visibility == View.VISIBLE)
+        if (child === scroll && latest.visibility == View.VISIBLE && !simple) // in simple mode the button floats over the text
             canvas.drawRect(0f, height - dp(100).toFloat(), width.toFloat(), height.toFloat(), latestFade)
         if (child === scroll && scroll.scrollY > 0 && !simple) {
             // Cover clipped glyphs at the edge before fading into the readable transcript.
