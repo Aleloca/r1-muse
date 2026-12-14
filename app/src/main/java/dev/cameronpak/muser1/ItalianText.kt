@@ -141,8 +141,8 @@ internal object ItalianText {
         "Whole avatar" to "Avatar intero", "Screen timeout" to "Spegnimento schermo",
         "Music controls" to "Controlli musica", "Side button" to "Tasto laterale", "Muse's own voice" to "Voce di Muse",
         "Ignored from Muse" to "Ignorati da Muse",
-        "Nothing so far. Commands and events Muse sends that this app does not handle are counted here." to
-            "Per ora niente. Qui conto i comandi e gli eventi di Muse che l'app non gestisce.",
+        "Nothing so far. Commands, events and cards Muse sends that this app does not handle are counted here." to
+            "Per ora niente. Qui conto i comandi, gli eventi e le schede di Muse che l'app non gestisce.",
         "Live call" to "Chiamata dal vivo", "On a call. Tap to end" to "In chiamata. Tocca per chiudere",
         "Needs Wi-Fi. Not available over the phone link" to "Serve il Wi-Fi", "Tap, or double press the side button" to "Doppia pressione",
         "Phone link" to "Rete dal telefono", "On. Phone connected" to "Attivo. Telefono connesso", "On. Not running" to "Attivo. Non in funzione",

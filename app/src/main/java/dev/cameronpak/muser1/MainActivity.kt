@@ -627,7 +627,7 @@ class MainActivity : MuseActivity() {
                         // What Muse sent that this app has no use for yet: names and counts, a hint at features to add.
                         val rows = unhandled.all.entries.sortedByDescending { (it.value as? Int) ?: 0 }.joinToString("\n") { "${it.key.substringAfter(':')}  ×${it.value}  (${it.key.substringBefore(':')})" }
                         MuseAlertDialogBuilder(this).setTitle("Ignored from Muse")
-                            .setMessage(rows.ifBlank { "Nothing so far. Commands and events Muse sends that this app does not handle are counted here." })
+                            .setMessage(rows.ifBlank { "Nothing so far. Commands, events and cards Muse sends that this app does not handle are counted here." })
                             .setNegativeButton("Close", null)
                             .setPositiveButton("Clear") { _, _ -> unhandled.edit().clear().apply(); screen.refreshSettings() }.show() },
                     SettingsRow("Agent", "Live call", { if (inCall) "On a call. Tap to end" else if (gadgetReady && (!connected || connection?.viaTunnel == true)) "Needs Wi-Fi. Not available over the phone link" else "Tap, or double press the side button" }) { if (inCall) endCall() else startVideoCall() },
@@ -1239,6 +1239,8 @@ class MainActivity : MuseActivity() {
     private fun receiveExtra(link: MuseConnection, kind: String, data: org.json.JSONObject) {
         when (kind) {
             "status" -> screen.activityNote = data.optString("text")
+            // A card that could not be shown: counted once, even when Muse sends the chat again after a reconnect.
+            "ignored" -> if (firstTime("ignored-" + data.optString("id"))) dev.cameronpak.muser1.transport.Unhandled.card(data.optString("kind"))
             "browser" -> {
                 val id = data.optString("id"); val title = data.optString("title"); val domain = data.optString("domain"); val url = data.optString("url")
                 val done = data.optString("state") in setOf("completed", "failed", "cancelled", "canceled")

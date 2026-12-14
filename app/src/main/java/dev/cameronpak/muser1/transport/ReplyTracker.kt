@@ -101,6 +101,17 @@ internal class ReplyTracker(
                     rows.put(JSONObject().put("name", clean(h.optString("name"))).put("room", clean(h.optString("room_name")))
                         .put("price", clean(price?.optString("amount")).let { a -> if (a.isBlank()) "" else (if (price?.optString("currency") == "USD") "$" else clean(price?.optString("currency")) + " ") + a + " total" })
                         .put("image", clean(h.optJSONObject("image")?.optString("url")))) } }) else null
+            // A card of a kind this app cannot draw, with no text to stand in for it, used to vanish without a trace.
+            // Its kind is counted, and its field names noted (never what they hold), so it can be drawn one day.
+            // Not when stored cards are shown again, and not for a Space that failed to build, which is left out on purpose.
+            if (text.isBlank() && suffix.isEmpty() && kind != "space_build_completed") {
+                val safe = { name: String, most: Int -> name.filter { it.isLetterOrDigit() || it in "._-" }.take(most) }
+                val named = safe(kind, 60).ifBlank { "unnamed" }
+                // Field names only, made safe and few: a card keyed by something personal must not reach the log.
+                val fields = data?.keys()?.asSequence()?.map { safe(it, 40) }?.filter { it.isNotBlank() }?.take(30)?.toList().orEmpty()
+                onExtra("ignored", JSONObject().put("id", id).put("kind", named))
+                log("card ignored: kind=$named fields=" + fields.joinToString(","))
+            }
             if (text.isNotBlank()) onExtra("card", JSONObject().put("id", id + suffix).put("text", text).also { if (rich != null) it.put("hotels", rich) })
         }
     }
