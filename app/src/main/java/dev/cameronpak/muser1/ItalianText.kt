@@ -27,7 +27,7 @@ internal object ItalianText {
         "(\\S+), (\\S+) is out" to "{1}, è uscita la {2}",
         "This device runs (.+)\\. To update, connect it .+" to "Questo dispositivo ha la {1}. Per aggiornarlo, collegalo al computer via USB ed esegui scripts/install.sh nella cartella r1-muse. Abbinamento e impostazioni restano.",
         "(\\d+)% rain" to "pioggia {1}%", "GAMES (\\d+) - (\\d+)" to "GIOCHI {1} - {2}",
-        "1 kinds" to "1 tipo", "(\\d+) kinds" to "{1} tipi",
+        "1 kinds" to "1 tipo", "(\\d+) kinds" to "{1} tipi", "(\\d+) of (\\d+)" to "{1} di {2}",
         "(Circle|Squircle|Rounded|Square), cut (\\d+)%" to "{1}, taglio {2}%",
         "Connecting to (.+)" to "Connessione a {1}", "Forgot (.+)" to "Rimosso {1}", "Pairing as (.+)" to "Abbinamento come {1}",
         "Media volume (\\d+) of (\\d+)" to "Volume {1} di {2}",
@@ -139,6 +139,7 @@ internal object ItalianText {
         "Avatar shape" to "Forma avatar", "Avatar size" to "Dimensione avatar", "Circle" to "Cerchio", "Squircle" to "Cerchio squadrato",
         "Rounded" to "Arrotondato", "Square" to "Quadrato", "Full height" to "Tutta altezza", "Large" to "Grande", "Medium" to "Media",
         "Whole avatar" to "Avatar intero", "Screen timeout" to "Spegnimento schermo",
+        "Tray buttons" to "Pulsanti della barra", "Move up" to "Sposta su", "Move down" to "Sposta giù", "Voice notes" to "Note vocali", "Games" to "Giochi", "Spaces" to "Spaces",
         "Music controls" to "Controlli musica", "Side button" to "Tasto laterale", "Muse's own voice" to "Voce di Muse",
         "Ignored from Muse" to "Ignorati da Muse",
         "Nothing so far. Commands and events Muse sends that this app does not handle are counted here." to

@@ -72,7 +72,7 @@ To remove the key map: turn on **Rooted debugging**, run `adb root`, delete `/da
 | Tap side button during a call, or the End button | Ends the call. |
 | Hold side button and turn the wheel | Volume. |
 | Tap or stroke the avatar | The avatar reacts. |
-| Swipe up from the bottom edge | Opens the tray: camera, voice notes, conversation, Spaces, games, settings. |
+| Swipe up from the bottom edge | Opens the tray: camera, voice notes, conversation, Spaces, games, settings. **Settings > Appearance > Tray buttons** chooses which of them show and in what order; settings always shows. |
 | Turn the R1 upside down | The avatar tumbles and the screen rotates, if **Settings > Appearance > Rotation** allows it. |
 
 ## Spaces

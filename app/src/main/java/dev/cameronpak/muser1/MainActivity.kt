@@ -607,6 +607,35 @@ class MainActivity : MuseActivity() {
                     SettingsRow("Appearance", "Screen timeout", { screenTimeoutLabel() }) {
                         val steps = intArrayOf(30, 60, 120, 300, 0); val at = steps.indexOf(ui.getInt("screen_timeout", 120))
                         ui.edit().putInt("screen_timeout", steps[(at + 1).mod(steps.size)]).apply(); stayAwake() },
+                    SettingsRow("Appearance", "Tray buttons", { TrayItems.label(ui.getStringSet("tray_hidden", emptySet()).orEmpty()) }) {
+                        // Which buttons rise from the bottom on a swipe up, and in what order: a tick to show one, arrows to move it.
+                        // Settings has no tick: it always shows.
+                        var hidden = ui.getStringSet("tray_hidden", emptySet()).orEmpty().toSet()
+                        var order = TrayItems.order(ui.getString("tray_order", null))
+                        fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+                        val list = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(14), dp(6), dp(8), 0) }
+                        fun fill() {
+                            list.removeAllViews()
+                            order.forEachIndexed { index, item ->
+                                val row = android.widget.LinearLayout(this).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+                                row.addView(android.widget.CheckBox(this).apply {
+                                    text = tr(TrayItems.name(item)); textSize = 16f; setTextColor(android.graphics.Color.WHITE)
+                                    isChecked = item !in hidden; isEnabled = item in TrayItems.choices
+                                    setOnCheckedChangeListener { _, on -> hidden = TrayItems.set(hidden, item, on); ui.edit().putStringSet("tray_hidden", hidden).apply(); screen.refreshSettings() }
+                                }, android.widget.LinearLayout.LayoutParams(0, dp(44), 1f))
+                                for (up in listOf(true, false)) row.addView(android.widget.TextView(this).apply {
+                                    text = if (up) "▲" else "▼"; textSize = 16f; gravity = android.view.Gravity.CENTER
+                                    val can = if (up) index > 0 else index < order.lastIndex
+                                    setTextColor(if (can) AvatarSync.accentBright(this@MainActivity) else android.graphics.Color.DKGRAY); isEnabled = can
+                                    contentDescription = tr(if (up) "Move up" else "Move down")
+                                    setOnClickListener { order = TrayItems.move(order, item, up); ui.edit().putString("tray_order", TrayItems.stored(order)).apply(); fill() }
+                                }, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
+                                list.addView(row)
+                            }
+                        }
+                        fill()
+                        MuseAlertDialogBuilder(this).setTitle("Tray buttons").setView(android.widget.ScrollView(this).apply { addView(list) })
+                            .setPositiveButton("Close", null).show() },
                     SettingsRow("Appearance", "Rotation", { tumble.label }) {
                         // Whether the Muse tumbles over when the device is held upside down: as Android's rotation lock says, always, or never.
                         ui.edit().putString("tumble", tumble.next().stored).apply() },

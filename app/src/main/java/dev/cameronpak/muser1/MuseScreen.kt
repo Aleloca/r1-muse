@@ -895,14 +895,18 @@ internal class MuseScreen(
         tray.accent = AvatarSync.accentBright(context)
         tray.soundOn = { isSoundOn() }
         tray.onDismiss = { closeTray() }
-        tray.items = listOf(
-            ControlTray.Item("camera") { closeTray(); onCamera() },
-            ControlTray.Item("notes") { closeTray(); setPage(3) },
-            ControlTray.Item("chat") { closeTray(); setPage(-1) },
-            ControlTray.Item("spaces") { closeTray(); onSpaces() },
-            ControlTray.Item("toys") { closeTray(); setPage(1) },
-            ControlTray.Item("settings") { closeTray(); setPage(2) })
+        trayActions = mapOf<String, () -> Unit>(
+            "camera" to { closeTray(); onCamera() }, "notes" to { closeTray(); setPage(3) }, "chat" to { closeTray(); setPage(-1) },
+            "spaces" to { closeTray(); onSpaces() }, "toys" to { closeTray(); setPage(1) }, "settings" to { closeTray(); setPage(2) })
+        fillTray(tray)
     } }
+    private var trayActions = emptyMap<String, () -> Unit>()
+    /** The buttons the owner left on in Settings > Appearance > Tray buttons, in their order; read again each time the tray opens. */
+    private fun fillTray(tray: ControlTray) {
+        val hidden = context.getSharedPreferences("gadget_ui", Context.MODE_PRIVATE).getStringSet("tray_hidden", emptySet()).orEmpty()
+        val order = TrayItems.order(context.getSharedPreferences("gadget_ui", Context.MODE_PRIVATE).getString("tray_order", null))
+        tray.items = TrayItems.shown(hidden, order).map { ControlTray.Item(it, trayActions.getValue(it)) }
+    }
     private var trayAnimator: ValueAnimator? = null
     private val trayTimeout = Runnable { closeTray() }
     private fun animateTray(target: Float) {
@@ -915,6 +919,7 @@ internal class MuseScreen(
     }
     fun openTray() {
         if (!simple || page != 0) return
+        fillTray(tray); tray.invalidate()
         if (tray.parent == null) { addView(tray, indexOfChild(volume)); requestLayout() }
         tray.visibility = View.VISIBLE
         animateTray(1f)
