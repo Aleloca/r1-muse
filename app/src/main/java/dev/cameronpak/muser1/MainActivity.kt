@@ -2125,43 +2125,42 @@ class MainActivity : MuseActivity() {
         val note = android.widget.TextView(this).apply {
             text = tr("Calling Muse…"); setTextColor(android.graphics.Color.WHITE); textSize = 18f; gravity = android.view.Gravity.CENTER
         }
-        val hangUp = android.widget.TextView(this).apply {
-            text = tr("End"); setTextColor(android.graphics.Color.WHITE); textSize = 16f; gravity = android.view.Gravity.CENTER
-            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(android.graphics.Color.rgb(214, 48, 49)) }
+        // The red round button that ends the call, with the handset-down mark phones use.
+        val hangUp = android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_call_end); scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE; setPadding(dp(9), dp(9), dp(9), dp(9))
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(android.graphics.Color.rgb(214, 48, 49)) }
             contentDescription = tr("End the call")
         }
-        // Muse's picture comes on white. As a gadget with a round screen would, show it through a cutout on black:
-        // the shape and the cut the owner chose for the avatar (a circle if they chose nothing).
-        val ui = getSharedPreferences("gadget_ui", MODE_PRIVATE)
-        val shape = ui.getInt("avatar_shape", 50).coerceIn(0, 50) / 100f
-        val side = (resources.displayMetrics.widthPixels * .94f).toInt()
-        // Where the avatar sits in Muse's picture (448 by 768): it takes the middle 70% of the height, centred a
-        // little below the middle. The picture is placed so that span fills the window. It is then narrower than
-        // the window, and the window's own white, the picture's backdrop colour, fills the sides.
-        val span = .70f; val centre = .51f
-        val pictureHeight = (side / span).toInt(); val pictureWidth = (pictureHeight * 448f / 768f).toInt()
-        val window = android.widget.FrameLayout(this).apply {
-            outlineProvider = object : android.view.ViewOutlineProvider() {
-                override fun getOutline(v: View, outline: android.graphics.Outline) =
-                    if (shape >= .5f) outline.setOval(0, 0, v.width, v.height) else outline.setRoundRect(0, 0, v.width, v.height, v.width * shape)
-            }
-            clipToOutline = true
-            setBackgroundColor(android.graphics.Color.WHITE)
-            addView(view, android.widget.FrameLayout.LayoutParams(pictureWidth, pictureHeight).apply {
-                leftMargin = (side - pictureWidth) / 2; topMargin = (side / 2f - centre * pictureHeight).toInt()
-            })
+        // Muse's picture over the whole screen, the avatar whole in it. It comes on white; until the first picture
+        // arrives the screen is black with the line of text.
+        val picture = CallLayout.picture(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
+        // How long the call has lasted, beside the button; it starts with the first picture.
+        val timer = android.widget.TextView(this).apply {
+            setTextColor(android.graphics.Color.WHITE); textSize = 17f; text = CallLayout.timer(0); minWidth = dp(44)
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            fontFeatureSettings = "tnum"
         }
+        var pictureAt = 0L
         lateinit var callScreen: android.widget.FrameLayout
+        val tick = object : Runnable { override fun run() {
+            if (!callScreen.isAttachedToWindow) return
+            timer.text = CallLayout.timer(android.os.SystemClock.elapsedRealtime() - pictureAt); timer.postDelayed(this, 500)
+        } }
         hangUp.setOnClickListener {
             // The screen goes at once; the call's own goodbye to Muse finishes behind it.
             android.util.Log.i("MuseR1", "video call: end button"); endCall(); screen.hideOverlay(callScreen); screen.flashPill("Call ended", 3000)
         }
         callScreen = android.widget.FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK); isClickable = true
-            addView(window, android.widget.FrameLayout.LayoutParams(side, side, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(22) })
+            addView(view, android.widget.FrameLayout.LayoutParams(picture.width, picture.height).apply { leftMargin = picture.left; topMargin = picture.top })
             addView(note, android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.CENTER))
-            addView(hangUp, android.widget.FrameLayout.LayoutParams(dp(120), dp(56), android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(18) })
+            // One chip floating at the bottom centre: how long the call has lasted, and the button that ends it.
+            addView(android.widget.LinearLayout(context).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(dp(18), dp(6), dp(6), dp(6))
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(android.graphics.Color.argb(235, 24, 24, 28)) }
+                addView(timer, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(14) })
+                addView(hangUp, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
+            }, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(12) })
         }
         view.surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(texture: android.graphics.SurfaceTexture, width: Int, height: Int) {
@@ -2182,7 +2181,9 @@ class MainActivity : MuseActivity() {
             override fun onSurfaceTextureSizeChanged(texture: android.graphics.SurfaceTexture, width: Int, height: Int) {}
             override fun onSurfaceTextureDestroyed(texture: android.graphics.SurfaceTexture): Boolean { android.util.Log.i("MuseR1", "video call: surface gone"); endCall(); return true }
             // The first picture is on screen: the line of text has done its job.
-            override fun onSurfaceTextureUpdated(texture: android.graphics.SurfaceTexture) { if (note.visibility == View.VISIBLE) note.visibility = View.GONE }
+            override fun onSurfaceTextureUpdated(texture: android.graphics.SurfaceTexture) {
+                if (note.visibility == View.VISIBLE) { note.visibility = View.GONE; callScreen.setBackgroundColor(android.graphics.Color.WHITE); pictureAt = android.os.SystemClock.elapsedRealtime(); tick.run() }
+            }
         }
         screen.showOverlay(callScreen)
     }
