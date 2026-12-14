@@ -272,6 +272,7 @@ internal class MuseScreen(
         it.soundOn = { isSoundOn() }; it.onControls = { onControls() }; it.visibility = View.GONE } }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     var settingsRows: () -> List<SettingsRow> = { emptyList() }
+    var settingsChoices: (String) -> SettingsChoice? = { null }
     var onVoiceNote: (ByteArray) -> Unit = {}
     /** A link in a bubble was tapped. */
     var onOpenLink: (String) -> Unit = {}
@@ -285,7 +286,7 @@ internal class MuseScreen(
     private val markdownLink = Regex("""\[([^\]\n]{1,80})]\((https?://[^)\s]+)\)""")
     private val bareLink = Regex("""https?://[^\s)\]>]+""")
     private var linkDownX = 0f; private var linkDownY = 0f; private var linkDownAt = 0L
-    private val settingsPanel by lazy { SettingsPanel(context, AvatarSync.accentBright(context), { settingsRows() }, { setPage(0) }).also { it.visibility = View.GONE } }
+    private val settingsPanel by lazy { SettingsPanel(context, AvatarSync.accentBright(context), { settingsRows() }, { setPage(0) }, paged = true, choices = { settingsChoices(it) }).also { it.visibility = View.GONE } }
     private val voiceNotes by lazy { VoiceNotes(context).also { it.onBack = { setPage(0) }; it.onDone = { wav -> setPage(0); onVoiceNote(wav) }; it.visibility = View.GONE } }
     private var readerOpen = false
     private var hasHistoryNow = false
@@ -411,7 +412,7 @@ internal class MuseScreen(
         } else if (toys.parent != null) toys.visibility = View.GONE
         if (page == 2) {
             if (settingsPanel.parent == null) addView(settingsPanel, indexOfChild(volume))
-            settingsPanel.rebuild(); settingsPanel.scrollTo(0, 0); settingsPanel.visibility = View.VISIBLE; rise(settingsPanel)
+            settingsPanel.start(); settingsPanel.scrollTo(0, 0); settingsPanel.visibility = View.VISIBLE; rise(settingsPanel)
         } else if (settingsPanel.parent != null) settingsPanel.visibility = View.GONE
         if (page == 3) {
             if (voiceNotes.parent == null) addView(voiceNotes, indexOfChild(volume))

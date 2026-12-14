@@ -29,61 +29,169 @@ import kotlin.math.min
 internal class SettingsRow(val group: String, val title: String, val value: () -> String = { "" }, val hold: (() -> Unit)? = null, val action: () -> Unit)
 
 /**
- * Local addition: the settings list, grouped as on the Muse Charm (Device, Agent, Security).
- * Plain rows; a tap runs the row's action and refreshes the values.
+ * Local addition: a settings page. With `paged` it is laid out as Android's own settings are: a first page with a
+ * search field and a few named pages, each opening its own rows (see SettingsMap). Without it, one list of rows
+ * under their group names, for the smaller lists (Bluetooth, apps, Spaces).
+ * A tap runs the row's action and refreshes the values.
  */
 @SuppressLint("ViewConstructor")
 internal class SettingsPanel(context: Context, private val accent: Int, private val rows: () -> List<SettingsRow>,
-                             private val onBack: () -> Unit, private val heading: String = "Settings") : ScrollView(context) {
+                             private val onBack: () -> Unit, private val heading: String = "Settings",
+                             private val paged: Boolean = false, private val choices: (String) -> SettingsChoice? = { null }) : ScrollView(context) {
     private val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val head = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+    private val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val grey = Color.rgb(160, 162, 172); private val card = Color.rgb(22, 22, 26)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun tr(value: String) = UiText.translate(context, value)
+    private fun rounded(radius: Int, fill: Int) = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(radius).toFloat(); setColor(fill) }
+    /** The page that is open; null is the first page. */
+    private var open: String? = null
+    private var typed = ""
+    /** Empties the search field in one tap, without the keyboard. */
+    private val clear: TextView = TextView(context).apply {
+        text = "\u2715"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; visibility = View.GONE
+        background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Color.rgb(70, 70, 80)) }
+        setOnClickListener { performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); field.setText(""); field.clearFocus()
+            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(windowToken, 0) }
+    }
+    private val field: android.widget.EditText = android.widget.EditText(context).apply {
+        setSingleLine(); textSize = 16f; setTextColor(Color.WHITE); setHintTextColor(Color.rgb(120, 122, 132)); background = null
+        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH; setPadding(dp(10), 0, 0, 0)
+        // The keyboard covers most of this screen: its search key puts it away so the rows found can be seen.
+        setOnEditorActionListener { view, _, _ -> (context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(view.windowToken, 0); view.clearFocus(); true }
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) { val now = s?.toString().orEmpty(); if (now != typed) { typed = now; clear.visibility = if (now.isEmpty()) View.GONE else View.VISIBLE; fill() } }
+        })
+    }
+    private val search = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), 0, dp(10), 0); background = rounded(24, Color.rgb(34, 34, 40))
+        addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_set_search); setColorFilter(Color.rgb(160, 162, 172)) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+        addView(field, LinearLayout.LayoutParams(0, -1, 1f))
+        addView(clear, LinearLayout.LayoutParams(dp(30), dp(30)))
+    }
     init {
         setBackgroundColor(Color.BLACK); isVerticalScrollBarEnabled = false
         addView(list, LayoutParams(-1, -2))
+        list.addView(head)
+        list.addView(search, LinearLayout.LayoutParams(-1, dp(46)).apply { leftMargin = dp(12); rightMargin = dp(12); topMargin = dp(6); bottomMargin = dp(4) })
+        list.addView(body)
+        list.addView(View(context), LinearLayout.LayoutParams(-1, dp(24)))
         rebuild()
     }
+    // A swipe from left to right goes back, as the ‹ button does: to the first page, and from there out of the settings.
+    private val swipe = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
+        override fun onFling(start: MotionEvent?, end: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+            if (start == null) return false
+            val dx = end.x - start.x; val dy = end.y - start.y
+            if (dx < dp(70) || dx < 2 * abs(dy)) return false
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); back(); return true
+        }
+    })
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean { swipe.onTouchEvent(event); return super.dispatchTouchEvent(event) }
+    /** Back to the first page with nothing typed: how the page opens each time. */
+    fun start() { open = null; field.setText(""); field.clearFocus(); rebuild() }
+    private fun back() {
+        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(windowToken, 0)
+        if (paged && open != null) { open = null; rebuild(); scrollTo(0, 0) } else onBack()
+    }
     fun rebuild() {
-        list.removeAllViews()
-        val head = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(14), dp(12), dp(6)) }
+        head.removeAllViews(); head.setPadding(dp(12), dp(14), dp(12), dp(6))
         head.addView(TextView(context).apply {
-            text = "‹"; textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(Color.rgb(28, 28, 30)) }
-            setOnClickListener { onBack() }
+            text = "‹"; textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; defaultFocusHighlightEnabled = false
+            background = rounded(22, Color.rgb(28, 28, 30))
+            setOnClickListener { back() }
         }, LinearLayout.LayoutParams(dp(52), dp(44)))
         head.addView(TextView(context).apply {
             // The Charm heads its settings pages in spaced capitals.
-            text = UiText.translate(context, heading).uppercase(); textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(18), 0, 0, 0)
+            text = tr(open ?: heading).uppercase(); textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(18), 0, 0, 0)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = .2f
         })
-        list.addView(head)
-        var group = ""
-        for (row in rows()) {
-            if (row.group != group) {
-                group = row.group
-                list.addView(TextView(context).apply {
-                    text = UiText.translate(context, group); textSize = 11f; typeface = Typeface.MONOSPACE; letterSpacing = .18f; isAllCaps = true
-                    setTextColor(accent); setPadding(dp(22), dp(18), dp(22), dp(6))
-                })
+        field.hint = tr("Search settings")
+        search.visibility = if (paged && open == null) View.VISIBLE else View.GONE
+        fill()
+    }
+    private fun fill() {
+        body.removeAllViews()
+        val all = rows()
+        when {
+            !paged -> {
+                var group = ""
+                for (row in all) { if (row.group != group) { group = row.group; caption(group) }; row(row) }
             }
-            val line = LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), 0, dp(16), 0)
-                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(Color.rgb(22, 22, 26)) }
-                setOnClickListener {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    row.action(); postDelayed({ if (isAttachedToWindow) rebuild() }, 200)
-                }
-                row.hold?.let { hold -> setOnLongClickListener { performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); hold(); post { if (isAttachedToWindow) rebuild() }; true } }
+            open != null -> SettingsMap.rows(all, open!!).forEach { row(it) }
+            typed.isNotBlank() -> {
+                // What was typed is looked for in every row's name and value, as shown; each match says which page it is on.
+                val found = SettingsMap.search(all.map { tr(it.title) to tr(it.value()) }, typed)
+                found.forEach { row(all[it], SettingsMap.page(all[it])) }
+                if (found.isEmpty()) body.addView(TextView(context).apply { text = tr("No results"); textSize = 15f; setTextColor(grey); gravity = Gravity.CENTER; setPadding(0, dp(28), 0, 0) })
             }
-            line.addView(View(context).apply {
-                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(accent) }
-            }, LinearLayout.LayoutParams(dp(12), dp(12)))
-            line.addView(TextView(context).apply {
-                text = UiText.translate(context, row.title); textSize = 17f; setTextColor(Color.WHITE); setPadding(dp(14), 0, 0, 0); maxLines = 1
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            line.addView(TextView(context).apply { text = UiText.translate(context, row.value()); textSize = 15f; setTextColor(Color.rgb(160, 162, 172)) })
-            list.addView(line, LinearLayout.LayoutParams(-1, dp(54)).apply { leftMargin = dp(12); rightMargin = dp(12); topMargin = dp(6) })
+            else -> SettingsMap.pages(all).forEach { page(it, SettingsMap.summary(SettingsMap.rows(all, it).map { row -> tr(row.title) })) }
         }
-        list.addView(View(context), LinearLayout.LayoutParams(-1, dp(24)))
+    }
+    private fun caption(group: String) = body.addView(TextView(context).apply {
+        text = tr(group); textSize = 11f; typeface = Typeface.MONOSPACE; letterSpacing = .18f; isAllCaps = true
+        setTextColor(accent); setPadding(dp(22), dp(18), dp(22), dp(6))
+    })
+    private fun words(title: String, under: String?, over: String? = null) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        if (over != null) addView(TextView(context).apply { text = over; textSize = 10.5f; setTextColor(accent); typeface = Typeface.MONOSPACE; letterSpacing = .12f; isAllCaps = true; maxLines = 1 })
+        addView(TextView(context).apply { text = title; textSize = 16.5f; setTextColor(Color.WHITE); maxLines = 2 })
+        if (!under.isNullOrBlank()) addView(TextView(context).apply { text = under; textSize = 12.5f; setTextColor(grey); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(2), 0, 0) })
+    }
+    private fun chevron() = TextView(context).apply { text = "›"; textSize = 22f; setTextColor(Color.rgb(110, 112, 122)); setPadding(dp(10), 0, dp(2), dp(3)) }
+    /** A page on the first page: its mark, its name and what is in it. */
+    private fun page(name: String, summary: String) {
+        val line = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(10), dp(12), dp(10)); background = rounded(18, card)
+            setOnClickListener { performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); open = name; rebuild(); this@SettingsPanel.scrollTo(0, 0) }
+        }
+        line.addView(android.widget.ImageView(context).apply {
+            setImageResource(when (name) { "Voice and sound" -> R.drawable.ic_set_voice; "Display" -> R.drawable.ic_set_display; "Muse" -> R.drawable.ic_set_muse
+                "Device" -> R.drawable.ic_set_device; "About" -> R.drawable.ic_set_about; else -> R.drawable.ic_settings })
+            setColorFilter(Color.rgb(24, 24, 28)); setPadding(dp(9), dp(9), dp(9), dp(9))
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(accent) }
+        }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        line.addView(words(tr(name), summary).apply { setPadding(dp(14), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+        line.addView(chevron())
+        body.addView(line, LinearLayout.LayoutParams(-1, -2).apply { leftMargin = dp(12); rightMargin = dp(12); topMargin = dp(8) })
+    }
+    /** A setting: its name, its value under it, and a switch where the value is on or off. */
+    private fun row(row: SettingsRow, where: String? = null) {
+        val value = row.value(); val on = SettingsMap.switched(value); val hint = SettingsMap.hint(row.title)?.let { tr(it) }
+        val line = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(18), dp(10), dp(14), dp(10)); background = rounded(16, card); minimumHeight = dp(56)
+            setOnClickListener {
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                val choice = choices(row.title)
+                if (choice == null) { row.action(); postDelayed({ if (isAttachedToWindow) fill() }, 200) }
+                // Every value the setting can take, with the one in use marked; a tap on one takes it and closes the list.
+                else MuseAlertDialogBuilder(context).setTitle(row.title)
+                    .setSingleChoiceItems(choice.options.map { tr(it) }.toTypedArray(), choice.current()) { dialog, picked -> choice.pick(picked); dialog.dismiss(); post { if (isAttachedToWindow) rebuild() } }
+                    .setNegativeButton("Cancel", null).show()
+            }
+            row.hold?.let { hold -> setOnLongClickListener { performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); hold(); post { if (isAttachedToWindow) fill() }; true } }
+        }
+        // Under the name: what the row is for where that needs saying, otherwise its value. A value that gave way to a hint goes to the right.
+        line.addView(words(tr(row.title), hint ?: if (on == null) tr(value) else null, where?.let { tr(it) }), LinearLayout.LayoutParams(0, -2, 1f))
+        when {
+            on != null -> line.addView(Toggle(context, on, accent), LinearLayout.LayoutParams(dp(46), dp(26)).apply { leftMargin = dp(10) })
+            hint != null && value.isNotBlank() -> line.addView(TextView(context).apply { text = tr(value); textSize = 14f; setTextColor(accent); maxWidth = dp(120); gravity = Gravity.END; setPadding(dp(10), 0, 0, 0) })
+            value.isBlank() -> line.addView(chevron())
+        }
+        body.addView(line, LinearLayout.LayoutParams(-1, -2).apply { leftMargin = dp(12); rightMargin = dp(12); topMargin = dp(6) })
+    }
+    /** A switch as Android draws one: a track and a knob at the side that says on. The row takes the tap. */
+    @SuppressLint("ViewConstructor")
+    private class Toggle(context: Context, private val on: Boolean, private val accent: Int) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            val h = height.toFloat(); val w = width.toFloat()
+            paint.color = if (on) accent else Color.rgb(58, 58, 66); canvas.drawRoundRect(0f, 0f, w, h, h / 2, h / 2, paint)
+            paint.color = if (on) Color.rgb(24, 24, 28) else Color.rgb(170, 172, 182); canvas.drawCircle(if (on) w - h / 2 else h / 2, h / 2, h / 2 - h * .16f, paint)
+        }
     }
 }
 

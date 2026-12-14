@@ -580,6 +580,23 @@ class MainActivity : MuseActivity() {
             screen.onOpenLink = { url -> openLink(url) }
             screen.onSpaces = { showSpaces() }
             SpaceFiles.link = { connection }
+            // Settings with a few named values open a list of them all instead of stepping to the next on each tap.
+            screen.settingsChoices = { title ->
+                val ui = getSharedPreferences("gadget_ui", MODE_PRIVATE)
+                when (title) {
+                    "Sound" -> SettingsChoice(listOf("All", "Own only", "Silent"), { voiceMode }) { setReplyMode(it) }
+                    "Avatar size" -> intArrayOf(100, 66, 33, 0).let { sizes -> SettingsChoice(listOf("Full height", "Large", "Medium", "Whole avatar"),
+                        { sizes.indexOf(ui.getInt("avatar_zoom", 100)).coerceAtLeast(0) }) { ui.edit().putInt("avatar_zoom", sizes[it]).apply(); screen.requestLayout(); screen.invalidate() } }
+                    "Screen timeout" -> intArrayOf(30, 60, 120, 300, 0).let { steps -> SettingsChoice(listOf("30 secs", "1 min", "2 mins", "5 mins", "Never"),
+                        { steps.indexOf(ui.getInt("screen_timeout", 120)) }) { ui.edit().putInt("screen_timeout", steps[it]).apply(); stayAwake() } }
+                    "Rotation" -> SettingsChoice(Tumble.entries.map { it.label }, { tumble.ordinal }) { ui.edit().putString("tumble", Tumble.entries[it].stored).apply() }
+                    "Display language" -> SettingsChoice(DisplayLanguage.entries.map { it.flag + "  " + it.label }, { UiText.language(this).ordinal }) {
+                        UiText.set(this, DisplayLanguage.entries[it]); refreshLanguageControls(); screen.refreshDisplayLanguage() }
+                    "Without Muse's voice" -> SettingsChoice(listOf(VoiceFallback.label(true), VoiceFallback.label(false)), { if (systemVoiceFallback) 0 else 1 }) {
+                        ui.edit().putBoolean("system_voice_fallback", it == 0).apply() }
+                    else -> null
+                }
+            }
             screen.settingsRows = {
                 val ui = getSharedPreferences("gadget_ui", MODE_PRIVATE)
                 listOf(
@@ -766,8 +783,10 @@ class MainActivity : MuseActivity() {
         when (next.getStringExtra("r1_test")) { "work" -> { screen.setWorking(true); screen.activityNote = next.getStringExtra("text").orEmpty(); screen.postDelayed({ screen.setWorking(false); screen.activityNote = "" }, 9000) }; "lock" -> screen.postDelayed({ toggleRest() }, 1200); "music" -> screen.music.fake("River Flows in You", "Brooklyn Duo", AvatarSync.still(this)?.let { android.graphics.BitmapFactory.decodeFile(it.path) }); "musiccard" -> screen.openMusic(); "bluetooth" -> openBluetooth(); "apps" -> openApps(); "weather" -> showAnswerCard("weather", org.json.JSONObject().put("condition", next.getStringExtra("text") ?: "Cloudy").put("temperature", 42).put("location", "Sample City").put("rain_percent", 2).put("wind", "NW 4 mph").put("night", next.getIntExtra("n", 0) == 1), "t" + System.currentTimeMillis()); "score" -> showAnswerCard("score", org.json.JSONObject().put("league", "NBA").put("status", "Final").put("away_team", "BOS").put("away_score", 105).put("home_team", "CHA").put("home_score", 99), "t" + System.currentTimeMillis()); "briefing" -> showAnswerCard("card", org.json.JSONObject().put("label", "TONIGHT").put("title", "Christmas parade").put("body", "Starts at 7 on Main Street. Roads close from 6. Park at the school lot."), "t" + System.currentTimeMillis()); "timer" -> { android.util.Log.i("MuseR1", "timer test: exact=" + LocalClock.exact(this)); if (LocalClock.exact(this)) { LocalClock.add(this, ClockCommand("timer", seconds = next.getIntExtra("n", 8).toLong(), title = "Test")); watchClock() } }; "alarm" -> screen.showOverlay(AlarmCard(this, { screen.hideOverlay() }, { screen.hideOverlay() }).apply { title = "Alarm 1"; time = "04:47" }); "theme" -> screen.showOverlay(ThemePicker(this, AvatarSync.ownColor(this), AvatarSync.chosenColor(this)) { screen.hideOverlay() }); "tumble" -> screen.tumble(); "celebrate" -> screen.celebrate(); "wake" -> screen.wake(); "tray" -> screen.openTray(); "options" -> screen.showOptions(listOf("Mar 12-16, 4 nights", "Mar 12-17, 5 nights", "Let it lapse")) { index -> android.util.Log.i("MuseR1", "test option picked $index") }; "rest" -> screen.postDelayed({ toggleRest() }, 1500); "pill" -> screen.flashPill("Device hot", 6000); "peek" -> connection?.let { c -> scope.launch(Dispatchers.IO) { val at = next.getStringExtra("path").orEmpty(); if (at.startsWith("workspace/ts-spaces/")) { val b = runCatching { c.file(at, 2 * 1024 * 1024) }.getOrNull(); (String(b ?: ByteArray(0)).take(6000)).chunked(3000).forEach { android.util.Log.i("MuseR1", "peek ${b?.size}: $it") } } } }; "shape" -> connection?.let { c -> scope.launch(Dispatchers.IO) { runCatching { c.debugShape(next.getIntExtra("n", 10)) }.onFailure { android.util.Log.i("MuseR1", "shape failed " + it) } } }; "cards" -> connection?.let { c -> scope.launch(Dispatchers.IO) { runCatching { c.replayCards(next.getIntExtra("n", 60)) }.onFailure { android.util.Log.i("MuseR1", "cards failed " + it) } } }; "pics" -> connection?.let { c -> scope.launch { val paths = runCatching { withContext(Dispatchers.IO) { c.recentImagePaths() } }.getOrDefault(emptyList()); android.util.Log.i("MuseR1", "pics: " + paths.size); if (paths.isNotEmpty()) receiveImages("test-" + System.currentTimeMillis(), paths) } }; "outside" -> next.getStringExtra("text")?.let { receiveOutside("test-" + System.currentTimeMillis(), it, true) }; "say" -> next.getStringExtra("text")?.let { sendTypedMessage(it, plainConversation = true) }; "news" -> receiveOutside("test-" + System.currentTimeMillis(), "Flight to Rome just got cheaper. Ready to book?", true)}
     }
     internal val replyMuted get() = quietMode
-    internal fun toggleReplyMute() {
-        voiceMode = (voiceMode + 1) % 3
+    internal fun toggleReplyMute() = setReplyMode((voiceMode + 1) % 3)
+    /** 0 reads every reply aloud, 1 only replies to what was said here, 2 none. */
+    private fun setReplyMode(mode: Int) {
+        voiceMode = mode.coerceIn(0, 2)
         getSharedPreferences("reply_options", MODE_PRIVATE).edit().putInt("voice_mode", voiceMode).apply()
         if (voiceMode != 0) {
             speech.stop()
